@@ -675,7 +675,7 @@ struct ThemeSwatchGrid: View {
                     .overlay(alignment: .topTrailing) {
                         if isSelected {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.white, Theme.primary).padding(7)
+                                .foregroundStyle(.white, Theme.solid).padding(7)
                         }
                     }
                 }
@@ -712,7 +712,7 @@ struct ThemeSwatchGrid: View {
         .overlay(RoundedRectangle(cornerRadius: theme.cornerRadius).stroke(Theme.primary, lineWidth: 3))
         .overlay(alignment: .topTrailing) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.white, Theme.primary).padding(7)
+                .foregroundStyle(.white, Theme.solid).padding(7)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Custom design, your own banner")

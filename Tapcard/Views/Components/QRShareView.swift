@@ -246,7 +246,7 @@ struct QRMissingDetail: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(GradientButtonStyle())
+            .buttonStyle(EmberButtonStyle())
             .disabled(updated == nil || isSaving)
         }
         .padding(.vertical, 6)
@@ -286,7 +286,7 @@ struct QRShareView: View {
 
     var body: some View {
         ZStack {
-            Theme.gradientPrimary.ignoresSafeArea()
+            Theme.banner.ignoresSafeArea()
 
             VStack(spacing: 22) {
                 HStack {
@@ -344,7 +344,7 @@ struct QRShareView: View {
                                   : target.addsWhatsAppContact ? "Share WhatsApp link" : "Share card link",
                                   systemImage: "square.and.arrow.up")
                                 .font(.headline)
-                                .foregroundStyle(Theme.primary)
+                                .foregroundStyle(Theme.solid)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 50)
                                 .background(.white, in: Capsule())

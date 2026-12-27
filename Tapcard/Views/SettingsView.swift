@@ -45,215 +45,217 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            if let card = primaryCard {
-                Section {
-                    NavigationLink {
-                        CardDesignSettingsView(cardID: card.id)
-                    } label: {
-                        HStack {
-                            Label("Card design", systemImage: "paintpalette")
-                            Spacer()
-                            // An uploaded or Apple Intelligence banner is "Custom".
-                            if let banner = customBanner(of: card) {
-                                Text("Custom").foregroundStyle(.secondary)
-                                Color.clear.frame(width: 34, height: 22)
-                                    .overlay { CardImageView(source: banner) }
-                                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                            } else {
-                                Text(design(of: card).designName)
-                                    .foregroundStyle(.secondary)
-                                CardDesignBanner(theme: design(of: card))
-                                    .frame(width: 34, height: 22)
-                                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                            }
-                        }
-                    }
-                    NavigationLink {
-                        EditCardView(saved: card)
-                    } label: {
-                        Label("Edit card details", systemImage: "pencil")
-                    }
-                } header: {
-                    Text("Your card")
-                } footer: {
-                    Text("Designs, colours and details update your live card on the web instantly.")
-                }
-            }
-
-            Section {
-                Picker(selection: Binding(
-                    get: { account.preferences.countryCode },
-                    set: { code in Task { preferenceError = await account.updatePreferences(countryCode: code) } })
-                ) {
-                    ForEach(countries) { country in
-                        Text("\(country.label)  +\(country.code)").tag(country.code)
-                    }
-                } label: {
-                    Label("Country code", systemImage: "globe.asia.australia")
-                }
-                .pickerStyle(.navigationLink)
-
-                Picker(selection: Binding(
-                    get: { account.preferences.qrMode },
-                    set: { mode in Task { preferenceError = await account.updatePreferences(qrMode: mode) } })
-                ) {
-                    ForEach(QRMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                } label: {
-                    Label("QR code opens", systemImage: "qrcode")
-                }
-
+            Group {
                 if let card = primaryCard {
-                    whatsappStatus(for: card)
-                }
-
-                NavigationLink {
-                    WhatsAppQRLinkView()
-                } label: {
-                    LabeledContent {
-                        Text(account.preferences.whatsappQr.isEmpty ? "Opens a chat" : "Adds contact")
-                            .foregroundStyle(.secondary)
-                    } label: {
-                        Label("WhatsApp QR", systemImage: "qrcode.viewfinder")
-                    }
-                }
-            } header: {
-                Text("Sharing")
-            } footer: {
-                Text("Local numbers on your card get +\(account.preferences.countryCode) added, so anyone who scans your QR lands in a WhatsApp chat with you — or, with your WhatsApp QR added, saves you as a contact. Synced with your account — also at tapcard.tertiaryinfotech.com/settings.")
-            }
-
-            Section {
-                Picker(selection: $appearance) {
-                    ForEach(AppAppearance.allCases) { option in
-                        Text(option.label).tag(option)
-                    }
-                } label: {
-                    Label("Theme", systemImage: "circle.lefthalf.filled")
-                }
-                .pickerStyle(.segmented)
-            } header: {
-                Text("Appearance")
-            } footer: {
-                Text("System follows your iPhone's light or dark setting. Your card designs keep their own colours.")
-            }
-
-            if account.isSignedIn {
-                Section {
-                    Toggle(isOn: Binding(
-                        get: { account.biometricEnabled },
-                        set: { enabled in
-                            changingBiometrics = true
-                            Task {
-                                do { try await account.setBiometricEnabled(enabled) }
-                                catch { biometricError = error.localizedDescription }
-                                changingBiometrics = false
-                            }
-                        })) {
-                        Label("Log in with \(BiometricAuthService.label)",
-                              systemImage: BiometricAuthService.label == "Touch ID" ? "touchid" : "faceid")
-                    }
-                    .disabled(changingBiometrics || (!account.biometricEnabled && !BiometricAuthService.isAvailable))
-                    Picker(selection: Binding(
-                        get: { account.sessionDuration },
-                        set: { account.setSessionDuration($0) })) {
-                        ForEach(SessionDuration.allCases) { Text($0.label).tag($0) }
-                    } label: {
-                        Label("Stay signed in", systemImage: "clock.badge.checkmark")
-                    }
-                    .pickerStyle(.menu)
-                } header: { Text("Security") }
-                footer: { Text(securityFooter) }
-            }
-
-            if account.isSignedIn {
-                Section {
-                    Toggle(isOn: $saveToPhoneContacts) {
-                        Label("Save to iPhone Contacts", systemImage: "person.crop.circle.badge.plus")
-                    }
-                    .accessibilityIdentifier("settings.saveToPhoneContacts")
-                    .onChange(of: saveToPhoneContacts) { _, on in
-                        if on { Task { await addAllContacts(everyone: false) } }
-                    }
-                    Button {
-                        Task { await addAllContacts(everyone: true) }
-                    } label: {
-                        HStack {
-                            Label("Add all contacts now", systemImage: "square.and.arrow.down.on.square")
-                            Spacer()
-                            if addingAll { ProgressView() }
-                        }
-                    }
-                    .disabled(addingAll)
-                    .accessibilityIdentifier("settings.addAllContacts")
-                    if phoneContactsDenied {
-                        Button {
-                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    Section {
+                        NavigationLink {
+                            CardDesignSettingsView(cardID: card.id)
                         } label: {
-                            Label("Allow Contacts in Settings", systemImage: "gear")
+                            HStack {
+                                Label("Card design", systemImage: "paintpalette")
+                                Spacer()
+                                // An uploaded or Apple Intelligence banner is "Custom".
+                                if let banner = customBanner(of: card) {
+                                    Text("Custom").foregroundStyle(.secondary)
+                                    Color.clear.frame(width: 34, height: 22)
+                                        .overlay { CardImageView(source: banner) }
+                                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                                } else {
+                                    Text(design(of: card).designName)
+                                        .foregroundStyle(.secondary)
+                                    CardDesignBanner(theme: design(of: card))
+                                        .frame(width: 34, height: 22)
+                                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                                }
+                            }
+                        }
+                        NavigationLink {
+                            EditCardView(saved: card)
+                        } label: {
+                            Label("Edit card details", systemImage: "pencil")
+                        }
+                    } header: {
+                        Text("Your card")
+                    } footer: {
+                        Text("Designs, colours and details update your live card on the web instantly.")
+                    }
+                }
+
+                Section {
+                    Picker(selection: Binding(
+                        get: { account.preferences.countryCode },
+                        set: { code in Task { preferenceError = await account.updatePreferences(countryCode: code) } })
+                    ) {
+                        ForEach(countries) { country in
+                            Text("\(country.label)  +\(country.code)").tag(country.code)
+                        }
+                    } label: {
+                        Label("Country code", systemImage: "globe.asia.australia")
+                    }
+                    .pickerStyle(.navigationLink)
+
+                    Picker(selection: Binding(
+                        get: { account.preferences.qrMode },
+                        set: { mode in Task { preferenceError = await account.updatePreferences(qrMode: mode) } })
+                    ) {
+                        ForEach(QRMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    } label: {
+                        Label("QR code opens", systemImage: "qrcode")
+                    }
+
+                    if let card = primaryCard {
+                        whatsappStatus(for: card)
+                    }
+
+                    NavigationLink {
+                        WhatsAppQRLinkView()
+                    } label: {
+                        LabeledContent {
+                            Text(account.preferences.whatsappQr.isEmpty ? "Opens a chat" : "Adds contact")
+                                .foregroundStyle(.secondary)
+                        } label: {
+                            Label("WhatsApp QR", systemImage: "qrcode.viewfinder")
                         }
                     }
                 } header: {
-                    Text("Contacts")
+                    Text("Sharing")
                 } footer: {
-                    Text(addAllResult ?? (phoneContactsDenied
-                        ? "LahLah Card isn't allowed to use your Contacts. Allow it in Settings → Apps → LahLah Card → Contacts."
-                        : "People you save in LahLah Card are added to your iPhone Contacts, so WhatsApp, Phone and Messages show their names. Someone already there only gets the missing details."))
+                    Text("Local numbers on your card get +\(account.preferences.countryCode) added, so anyone who scans your QR lands in a WhatsApp chat with you — or, with your WhatsApp QR added, saves you as a contact. Synced with your account — also at lahlahcard.tertiaryinfotech.com/settings.")
                 }
-            }
 
-            Section {
-                aiRow("Smart card parsing", available: parsingAvailable)
-                if !parsingAvailable {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            openURL(url)
+                Section {
+                    Picker(selection: $appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Text(option.label).tag(option)
                         }
                     } label: {
-                        Label("Enable in Settings", systemImage: "gear")
+                        Label("Theme", systemImage: "circle.lefthalf.filled")
                     }
-                }
-            } header: {
-                Text("Apple Intelligence")
-            } footer: {
-                Text(parsingAvailable
-                     ? "Apple Intelligence is active: scanned cards are parsed by the on-device model."
-                     : "Turn on Apple Intelligence (Settings → Apple Intelligence & Siri) and wait for the model download. It powers smarter card parsing — everything runs on-device.")
-            }
-
-            if account.isSignedIn {
-                Section {
-                    Button("Sign Out", role: .destructive) {
-                        account.signOut()
-                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Appearance")
                 } footer: {
-                    Text("Signs out on this device. Your cards, contacts and planner stay in your account.")
+                    Text("System follows your iPhone's light or dark setting. Your card designs keep their own colours.")
                 }
-            }
 
-            if account.email != nil {
-                Section {
-                    Button(role: .destructive) {
-                        showDeleteConfirm = true
-                    } label: {
-                        if isDeleting {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                Text("Deleting account…")
+                if account.isSignedIn {
+                    Section {
+                        Toggle(isOn: Binding(
+                            get: { account.biometricEnabled },
+                            set: { enabled in
+                                changingBiometrics = true
+                                Task {
+                                    do { try await account.setBiometricEnabled(enabled) }
+                                    catch { biometricError = error.localizedDescription }
+                                    changingBiometrics = false
+                                }
+                            })) {
+                            Label("Log in with \(BiometricAuthService.label)",
+                                  systemImage: BiometricAuthService.label == "Touch ID" ? "touchid" : "faceid")
+                        }
+                        .disabled(changingBiometrics || (!account.biometricEnabled && !BiometricAuthService.isAvailable))
+                        Picker(selection: Binding(
+                            get: { account.sessionDuration },
+                            set: { account.setSessionDuration($0) })) {
+                            ForEach(SessionDuration.allCases) { Text($0.label).tag($0) }
+                        } label: {
+                            Label("Stay signed in", systemImage: "clock.badge.checkmark")
+                        }
+                        .pickerStyle(.menu)
+                    } header: { Text("Security") }
+                    footer: { Text(securityFooter) }
+                }
+
+                if account.isSignedIn {
+                    Section {
+                        Toggle(isOn: $saveToPhoneContacts) {
+                            Label("Save to iPhone Contacts", systemImage: "person.crop.circle.badge.plus")
+                        }
+                        .accessibilityIdentifier("settings.saveToPhoneContacts")
+                        .onChange(of: saveToPhoneContacts) { _, on in
+                            if on { Task { await addAllContacts(everyone: false) } }
+                        }
+                        Button {
+                            Task { await addAllContacts(everyone: true) }
+                        } label: {
+                            HStack {
+                                Label("Add all contacts now", systemImage: "square.and.arrow.down.on.square")
+                                Spacer()
+                                if addingAll { ProgressView() }
                             }
-                        } else {
-                            Text("Delete Account")
+                        }
+                        .disabled(addingAll)
+                        .accessibilityIdentifier("settings.addAllContacts")
+                        if phoneContactsDenied {
+                            Button {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                            } label: {
+                                Label("Allow Contacts in Settings", systemImage: "gear")
+                            }
+                        }
+                    } header: {
+                        Text("Contacts")
+                    } footer: {
+                        Text(addAllResult ?? (phoneContactsDenied
+                            ? "LahLah Card isn't allowed to use your Contacts. Allow it in Settings → Apps → LahLah Card → Contacts."
+                            : "People you save in LahLah Card are added to your iPhone Contacts, so WhatsApp, Phone and Messages show their names. Someone already there only gets the missing details."))
+                    }
+                }
+
+                Section {
+                    aiRow("Smart card parsing", available: parsingAvailable)
+                    if !parsingAvailable {
+                        Button {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                openURL(url)
+                            }
+                        } label: {
+                            Label("Enable in Settings", systemImage: "gear")
                         }
                     }
-                    .disabled(isDeleting)
+                } header: {
+                    Text("Apple Intelligence")
                 } footer: {
-                    Text("Permanently deletes your LahLah Card account and published cards. This cannot be undone.")
+                    Text(parsingAvailable
+                         ? "Apple Intelligence is active: scanned cards are parsed by the on-device model."
+                         : "Turn on Apple Intelligence (Settings → Apple Intelligence & Siri) and wait for the model download. It powers smarter card parsing — everything runs on-device.")
+                }
+
+                if account.isSignedIn {
+                    Section {
+                        Button("Sign Out", role: .destructive) {
+                            account.signOut()
+                        }
+                    } footer: {
+                        Text("Signs out on this device. Your cards, contacts and planner stay in your account.")
+                    }
+                }
+
+                if account.email != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            if isDeleting {
+                                HStack(spacing: 8) {
+                                    ProgressView()
+                                    Text("Deleting account…")
+                                }
+                            } else {
+                                Text("Delete Account")
+                            }
+                        }
+                        .disabled(isDeleting)
+                    } footer: {
+                        Text("Permanently deletes your LahLah Card account and published cards. This cannot be undone.")
+                    }
                 }
             }
+            .listRowBackground(Theme.surface)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .emberList()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(

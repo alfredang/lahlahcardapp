@@ -28,53 +28,55 @@ struct EditCardView: View {
 
     var body: some View {
         Form {
-            if let errorMessage {
-                Section {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .font(.subheadline)
-                }
-            }
-
-            Section {
-                CardPreviewView(editing: $card, ctaTitle: "Save changes") {
-                    save()
-                }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-
-                Button {
-                    focusedField = .fullName
-                } label: {
-                    Label("Edit fields", systemImage: "pencil")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-            } header: {
-                Text("Your card — tap any line to edit")
-            } footer: {
-                Text("Edit directly on the card; more fields below.")
-            }
-
-            CardFormFields(card: $card, focus: $focusedField)
-
-            Section {
-                Button {
-                    save()
-                } label: {
-                    HStack(spacing: 8) {
-                        if isSaving { ProgressView() }
-                        Text("Save changes").font(.headline)
+            Group {
+                if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .font(.subheadline)
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .disabled(isSaving || !card.isValid)
-            } footer: {
-                Text("Changes publish immediately to your live card.")
+
+                Section {
+                    CardPreviewView(editing: $card, ctaTitle: "Save changes") {
+                        save()
+                    }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+
+                    Button {
+                        focusedField = .fullName
+                    } label: {
+                        Label("Edit fields", systemImage: "pencil")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                } header: {
+                    Text("Your card — tap any line to edit")
+                } footer: {
+                    Text("Edit directly on the card; more fields below.")
+                }
+
+                CardFormFields(card: $card, focus: $focusedField)
+
+                Section {
+                    Button {
+                        save()
+                    } label: {
+                        HStack(spacing: 8) {
+                            if isSaving { ProgressView() }
+                            Text("Save changes").font(.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .disabled(isSaving || !card.isValid)
+                } footer: {
+                    Text("Changes publish immediately to your live card.")
+                }
             }
+            .listRowBackground(Theme.surface)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .emberList()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Edit card")
         .navigationBarTitleDisplayMode(.inline)

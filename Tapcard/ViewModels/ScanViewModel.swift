@@ -33,7 +33,7 @@ final class ScanViewModel {
             card = DemoSupport.demoCard
             stage = .done(OnboardResult(
                 card: PublishedCard(id: "demo", slug: "jordan-avery",
-                                    url: "https://tapcard.tertiaryinfotech.com/c/jordan-avery"),
+                                    url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery"),
                 isNewAccount: true, password: "k3y9p2m7"))
         } else if DemoSupport.startInReview {
             card = DemoSupport.demoCard
@@ -101,7 +101,7 @@ final class ScanViewModel {
                 ok: true, isNewAccount: true, email: card.email.lowercased(),
                 password: "k3y9p2m7",
                 card: PublishedCard(id: "demo", slug: "jordan-avery",
-                                    url: "https://tapcard.tertiaryinfotech.com/c/jordan-avery"))
+                                    url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery"))
             account.record(demo, card: card)
             stage = .done(OnboardResult(card: demo.card, isNewAccount: true, password: demo.password))
             return

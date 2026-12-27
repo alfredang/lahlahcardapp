@@ -168,10 +168,10 @@ struct CardScannerView: View {
                 } label: {
                     Text("Use photo")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onEmber)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
-                        .background(Theme.gradientPrimary, in: Capsule())
+                        .background(Theme.ember, in: Capsule())
                 }
             }
             .padding(.horizontal, 24)

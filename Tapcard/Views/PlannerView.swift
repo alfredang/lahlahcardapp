@@ -34,6 +34,7 @@ struct PlannerView: View {
                 if section == .opportunities, !planner.opportunities.isEmpty { tagBar }
                 list
             }
+            .background(Theme.background.ignoresSafeArea())
             .overlay(alignment: .bottomTrailing) { micButton }
             .navigationTitle("Planner")
             .settingsGear()
@@ -64,10 +65,10 @@ struct PlannerView: View {
         Button { add(listening: true) } label: {
             Image(systemName: "mic.fill")
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onEmber)
                 .frame(width: 66, height: 66)
-                .background(Theme.gradientPrimary, in: Circle())
-                .shadow(color: Theme.primary.opacity(0.35), radius: 12, y: 6)
+                .background(Theme.ember, in: Circle())
+                .shadow(color: Color.black.opacity(0.18), radius: 10, y: 6)
         }
         .padding(.trailing, 20)
         .padding(.bottom, 16)
@@ -140,22 +141,24 @@ struct PlannerView: View {
                          "Tap the mic and say what you'd like to pursue, e.g. “Explore Copilot training and projects with Natalie Oh, high priority”.")
         } else {
             List {
-                ForEach(shownOpportunities) { task in
-                    OpportunityRow(task: task, contactName: planner.contact(id: task.contactId)?.displayName) {
-                        Task { await toggle(task) }
+                Group {
+                    ForEach(shownOpportunities) { task in
+                        OpportunityRow(task: task, contactName: planner.contact(id: task.contactId)?.displayName) {
+                            Task { await toggle(task) }
+                        }
+                        .onTapGesture { editingOpportunity = OpportunityEditor(task: task, listen: false) }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                Task { await delete(task) }
+                            } label: { Label("Delete", systemImage: "trash") }
+                        }
                     }
-                    .onTapGesture { editingOpportunity = OpportunityEditor(task: task, listen: false) }
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await delete(task) }
-                        } label: { Label("Delete", systemImage: "trash") }
-                    }
+                    Color.clear.frame(height: 70).listRowBackground(Color.clear)
                 }
-                Color.clear.frame(height: 70).listRowBackground(Color.clear)
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
         }
     }
 
@@ -166,20 +169,22 @@ struct PlannerView: View {
                          "Tap the mic and say who and when, e.g. “Meet Natalie Oh next Tuesday at 3pm for an hour about Copilot training”.")
         } else {
             List {
-                ForEach(planner.sortedAppointments) { appt in
-                    AppointmentRow(appointment: appt, contactName: planner.contact(id: appt.contactId)?.displayName)
-                        .onTapGesture { editingAppointment = AppointmentEditor(appointment: appt, listen: false) }
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                Task { await delete(appt) }
-                            } label: { Label("Delete", systemImage: "trash") }
-                        }
+                Group {
+                    ForEach(planner.sortedAppointments) { appt in
+                        AppointmentRow(appointment: appt, contactName: planner.contact(id: appt.contactId)?.displayName)
+                            .onTapGesture { editingAppointment = AppointmentEditor(appointment: appt, listen: false) }
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    Task { await delete(appt) }
+                                } label: { Label("Delete", systemImage: "trash") }
+                            }
+                    }
+                    Color.clear.frame(height: 70).listRowBackground(Color.clear)
                 }
-                Color.clear.frame(height: 70).listRowBackground(Color.clear)
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
         }
     }
 
@@ -272,54 +277,57 @@ struct OpportunityEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    VoiceInputCard(speech: speech,
-                                   hint: "Say it, e.g. “Explore Copilot training and projects, high priority”.",
-                                   understanding: understanding)
-                }
-                Section("Opportunity") {
-                    ClearableField(placeholder: "What's the opportunity?", text: $task.title) { speech.clear() }
-                }
-                Section {
-                    contactRow
-                } header: {
-                    Text("Contact")
-                } footer: {
-                    if !unknownName.isEmpty, task.contactId == nil {
-                        Text("“\(unknownName)” isn't in your contacts. Tap to choose someone.")
-                    }
-                }
-                Section("Priority") {
-                    Picker("Priority", selection: $task.priority) {
-                        ForEach(CRMTask.priorities, id: \.self) { Text(CRMTask.priorityLabel($0)).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                Section("Tags") {
-                    FlowLayout(spacing: 8) {
-                        ForEach(tagOptions, id: \.self) { tag in
-                            TagChip(title: tag, selected: hasTag(tag)) { toggle(tag) }
-                        }
-                        TagChip(title: "New", selected: false, systemImage: "plus") {
-                            newTag = ""
-                            addingTag = true
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                Section {
-                    Toggle("Due date", isOn: $hasDue.animation())
-                    if hasDue {
-                        DatePicker("Due", selection: $dueDate, displayedComponents: .date)
-                    }
-                }
-                if !task.id.isEmpty {
+                Group {
                     Section {
-                        Toggle("Done", isOn: Binding(
-                            get: { task.status == "DONE" },
-                            set: { task.status = $0 ? "DONE" : "TODO" }))
+                        VoiceInputCard(speech: speech,
+                                       hint: "Say it, e.g. “Explore Copilot training and projects, high priority”.",
+                                       understanding: understanding)
+                    }
+                    Section("Opportunity") {
+                        ClearableField(placeholder: "What's the opportunity?", text: $task.title) { speech.clear() }
+                    }
+                    Section {
+                        contactRow
+                    } header: {
+                        Text("Contact")
+                    } footer: {
+                        if !unknownName.isEmpty, task.contactId == nil {
+                            Text("“\(unknownName)” isn't in your contacts. Tap to choose someone.")
+                        }
+                    }
+                    Section("Priority") {
+                        Picker("Priority", selection: $task.priority) {
+                            ForEach(CRMTask.priorities, id: \.self) { Text(CRMTask.priorityLabel($0)).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    Section("Tags") {
+                        FlowLayout(spacing: 8) {
+                            ForEach(tagOptions, id: \.self) { tag in
+                                TagChip(title: tag, selected: hasTag(tag)) { toggle(tag) }
+                            }
+                            TagChip(title: "New", selected: false, systemImage: "plus") {
+                                newTag = ""
+                                addingTag = true
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    Section {
+                        Toggle("Due date", isOn: $hasDue.animation())
+                        if hasDue {
+                            DatePicker("Due", selection: $dueDate, displayedComponents: .date)
+                        }
+                    }
+                    if !task.id.isEmpty {
+                        Section {
+                            Toggle("Done", isOn: Binding(
+                                get: { task.status == "DONE" },
+                                set: { task.status = $0 ? "DONE" : "TODO" }))
+                        }
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
             .navigationTitle(task.id.isEmpty ? "New opportunity" : "Opportunity")
             .navigationBarTitleDisplayMode(.inline)
@@ -473,44 +481,47 @@ struct AppointmentEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    VoiceInputCard(speech: speech,
-                                   hint: "Say it, e.g. “Meet Natalie Oh next Tuesday at 3pm for an hour about Copilot training”.",
-                                   understanding: understanding)
-                }
-                Section {
-                    contactRow
-                    if appointment.contactId == nil {
-                        TextField("Name (not in contacts)", text: $appointment.name)
+                Group {
+                    Section {
+                        VoiceInputCard(speech: speech,
+                                       hint: "Say it, e.g. “Meet Natalie Oh next Tuesday at 3pm for an hour about Copilot training”.",
+                                       understanding: understanding)
                     }
-                } header: {
-                    Text("With")
-                } footer: {
-                    if !unknownName.isEmpty, appointment.contactId == nil {
-                        Text("“\(unknownName)” isn't in your contacts. Tap to choose someone.")
-                    }
-                }
-                Section("When") {
-                    DatePicker("Starts", selection: $start)
-                        .onChange(of: start) { old, new in end = new.addingTimeInterval(end.timeIntervalSince(old)) }
-                    DatePicker("Ends", selection: $end, in: start...)
-                    HStack(spacing: 8) {
-                        ForEach([30, 60, 90, 120], id: \.self) { minutes in
-                            TagChip(title: minutes < 60 ? "\(minutes) min" : String(format: "%g h", Double(minutes) / 60),
-                                    selected: Int(end.timeIntervalSince(start) / 60) == minutes) {
-                                end = start.addingTimeInterval(Double(minutes) * 60)
-                            }
+                    Section {
+                        contactRow
+                        if appointment.contactId == nil {
+                            TextField("Name (not in contacts)", text: $appointment.name)
+                        }
+                    } header: {
+                        Text("With")
+                    } footer: {
+                        if !unknownName.isEmpty, appointment.contactId == nil {
+                            Text("“\(unknownName)” isn't in your contacts. Tap to choose someone.")
                         }
                     }
-                    .padding(.vertical, 2)
-                }
-                Section("About") {
-                    ClearableField(placeholder: "What's it about? (optional)", text: Binding(
-                        get: { appointment.notes ?? "" }, set: { appointment.notes = $0 })) { speech.clear() }
-                    Picker("Status", selection: $appointment.status) {
-                        ForEach(Self.statuses, id: \.self) { Text(Appointment.statusLabel($0)).tag($0) }
+                    Section("When") {
+                        DatePicker("Starts", selection: $start)
+                            .onChange(of: start) { old, new in end = new.addingTimeInterval(end.timeIntervalSince(old)) }
+                        DatePicker("Ends", selection: $end, in: start...)
+                        HStack(spacing: 8) {
+                            ForEach([30, 60, 90, 120], id: \.self) { minutes in
+                                TagChip(title: minutes < 60 ? "\(minutes) min" : String(format: "%g h", Double(minutes) / 60),
+                                        selected: Int(end.timeIntervalSince(start) / 60) == minutes) {
+                                    end = start.addingTimeInterval(Double(minutes) * 60)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    Section("About") {
+                        ClearableField(placeholder: "What's it about? (optional)", text: Binding(
+                            get: { appointment.notes ?? "" }, set: { appointment.notes = $0 })) { speech.clear() }
+                        Picker("Status", selection: $appointment.status) {
+                            ForEach(Self.statuses, id: \.self) { Text(Appointment.statusLabel($0)).tag($0) }
+                        }
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
             .navigationTitle(appointment.id.isEmpty ? "Set appointment" : "Appointment")
             .navigationBarTitleDisplayMode(.inline)

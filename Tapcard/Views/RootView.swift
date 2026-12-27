@@ -28,7 +28,7 @@ struct RootView: View {
                 } label: {
                     if account.isUnlocking { ProgressView() }
                     else { Text("Log in with \(BiometricAuthService.label)") }
-                }.buttonStyle(GradientButtonStyle()).disabled(account.isUnlocking)
+                }.buttonStyle(EmberButtonStyle()).disabled(account.isUnlocking)
                 Button("Use another login") { account.signOut() }
                     .buttonStyle(OutlineButtonStyle())
             }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity).tapcardBackground()

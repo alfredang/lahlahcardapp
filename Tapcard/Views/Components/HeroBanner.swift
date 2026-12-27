@@ -19,8 +19,7 @@ struct HeroBanner: View {
         .padding(.vertical, 20)
         .padding(.horizontal, 20)
         // Fixed colours: white text needs the same contrast in light and dark.
-        .background(LinearGradient(colors: [Color(hex: "#6A47F5"), Color(hex: "#3B2199")],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(Theme.banner)
         .overlay(alignment: .topTrailing) {
             Circle()
                 .fill(.white.opacity(0.08))
@@ -29,18 +28,18 @@ struct HeroBanner: View {
                 .allowsHitTesting(false)
         }
         .clipShape(Self.shape)
-        .shadow(color: Theme.primary.opacity(0.25), radius: 18, y: 10)
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("heroBanner")
     }
 
     private var cards: some View {
         ZStack {
-            MockBusinessCard(accent: Color(hex: "#F86E59"))
+            MockBusinessCard(accent: Color(hex: "#E8743B"))
                 .rotationEffect(.degrees(-9))
                 .offset(x: -14, y: 6)
                 .opacity(0.85)
-            MockBusinessCard(accent: Color(hex: "#6A47F5"))
+            MockBusinessCard(accent: Color(hex: "#B24A18"))
                 .rotationEffect(.degrees(4))
                 .offset(x: 10)
                 .overlay(alignment: .topTrailing) {
@@ -76,8 +75,8 @@ struct HeroBanner: View {
 struct MockBusinessCard: View {
     let accent: Color
 
-    private static let ink = Color(hex: "#19112D")
-    private static let muted = Color(hex: "#655C7A")
+    private static let ink = Color(hex: "#1C1B19")
+    private static let muted = Color(hex: "#6B6961")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -145,7 +144,7 @@ private struct MockPortrait: View {
                 Path(ellipseIn: CGRect(x: w * x, y: h * y, width: w * ow, height: h * oh))
             }
             let hair = Color(hex: "#33241A")
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: "#E7E0FF")))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: "#FBE6DB")))
             context.fill(oval(0.12, 0.72, 0.76, 0.6), with: .color(Color(hex: "#29385C")))
             context.fill(Path(CGRect(x: w * 0.42, y: h * 0.6, width: w * 0.16, height: h * 0.17)),
                          with: .color(Color(hex: "#E3B899")))

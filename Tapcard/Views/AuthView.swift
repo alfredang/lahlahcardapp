@@ -83,7 +83,7 @@ struct AuthView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                     .accessibilityHidden(true)
             }
-            GradientText(text: "LahLah Card", font: .system(size: 22, weight: .bold))
+            Wordmark(text: "LahLah Card", font: .system(size: 22, weight: .bold))
         }
         .padding(.top, 8)
     }
@@ -225,7 +225,7 @@ struct AuthView: View {
                 Text(buttonTitle)
             }
         }
-        .buttonStyle(GradientButtonStyle())
+        .buttonStyle(EmberButtonStyle())
         .disabled(isBusy)
     }
 

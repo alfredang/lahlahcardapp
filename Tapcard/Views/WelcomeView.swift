@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// First-run landing: the LahLah hero banner (a personal business card),
-/// feature rows, and a gradient "Create free card" CTA. Light by default,
+/// feature rows, and an ember "Create free card" CTA. Light by default,
 /// see `AppAppearance.shown(signedOut:)`.
 struct WelcomeView: View {
     @Environment(AccountStore.self) private var account
@@ -25,7 +25,7 @@ struct WelcomeView: View {
                         .foregroundStyle(Theme.foreground)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.accent.opacity(0.14),
+                        .background(Theme.ember.opacity(0.16),
                                     in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
                         .padding(.horizontal, 24)
                         .padding(.top, 12)
@@ -33,7 +33,7 @@ struct WelcomeView: View {
 
                 VStack(spacing: 12) {
                     Button("Create free card") { authMode = .signUp }
-                        .buttonStyle(GradientButtonStyle())
+                        .buttonStyle(EmberButtonStyle())
 
                     Button("Log in") { authMode = .logIn }
                         .buttonStyle(OutlineButtonStyle())
@@ -58,7 +58,7 @@ struct WelcomeView: View {
 
     private var content: some View {
         VStack(spacing: 16) {
-            GradientText(text: "LahLah Card",
+            Wordmark(text: "LahLah Card",
                          font: .system(.title2, design: .rounded, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
 

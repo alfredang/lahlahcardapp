@@ -62,7 +62,7 @@ struct ContactActionBar: View {
             action("WhatsApp", "message.fill", Color(hex: "#25D366"), links.whatsapp) {
                 await links.saveToPhoneContacts()
             }
-            action("Email", "envelope.fill", Theme.primary, links.email)
+            action("Email", "envelope.fill", Theme.solid, links.email)
         }
     }
 
@@ -115,7 +115,7 @@ struct ContactActionBar: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
         .opacity(enabled ? 1 : 0.6)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(enabled ? title : "\(title), not available")

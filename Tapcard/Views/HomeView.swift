@@ -35,8 +35,6 @@ struct HomeView: View {
         let text: String
     }
 
-    private var accent: Color { Color(hex: Constants.accentHex) }
-
     /// The card that represents the user on this screen.
     private var primaryCard: SavedCard? { account.cards.first }
 
@@ -106,6 +104,8 @@ struct HomeView: View {
                         } label: {
                             Image(systemName: "camera.viewfinder")
                         }
+                        // Ink, not ember: these two float over the card's own colours.
+                        .tint(.primary)
                         .accessibilityLabel("Scan a business card")
                     }
                 }
@@ -115,6 +115,7 @@ struct HomeView: View {
                     } label: {
                         Image(systemName: "gearshape")
                     }
+                    .tint(.primary)
                     .accessibilityLabel("Settings")
                 }
             }
@@ -168,6 +169,7 @@ struct HomeView: View {
                         }
                     }
                     .padding(.horizontal, 16)
+                    .readableWidth()
                 }
                 .padding(.bottom, 24)
             }
@@ -194,8 +196,7 @@ struct HomeView: View {
                 .listRowSeparator(.hidden)
         }
         .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .emberList()
     }
 
     /// The user's own card, rendered exactly as visitors see it.
@@ -290,7 +291,7 @@ struct HomeView: View {
             } label: {
                 actionLabel("Share", icon: "square.and.arrow.up")
             }
-            .buttonStyle(GradientButtonStyle())
+            .buttonStyle(EmberButtonStyle())
         }
     }
 
@@ -331,13 +332,7 @@ struct HomeView: View {
         VStack(spacing: 16) {
             ZStack {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [accent, Color(hex: Constants.coralHex)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(Theme.banner)
                 VStack(spacing: 12) {
                     Image(systemName: "person.crop.rectangle.badge.plus")
                         .font(.system(size: 46, weight: .semibold))
@@ -363,7 +358,7 @@ struct HomeView: View {
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
-            .tint(accent)
+            .tint(Theme.solid)
         }
     }
 
@@ -381,7 +376,7 @@ struct HomeView: View {
                 NavigationLink {
                     SavedCardDetailView(card: card)
                 } label: {
-                    SavedCardRow(card: card, accent: accent)
+                    SavedCardRow(card: card)
                 }
                 .buttonStyle(.plain)
                 // Long-press: Edit, or Delete (with confirmation).
@@ -419,15 +414,14 @@ struct HomeView: View {
 
 struct SavedCardRow: View {
     let card: SavedCard
-    let accent: Color
 
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                Circle().fill(accent.opacity(0.15))
+                Circle().fill(Theme.primary.opacity(0.15))
                 Text(initials)
                     .font(.headline)
-                    .foregroundStyle(accent)
+                    .foregroundStyle(Theme.primary)
             }
             .frame(width: 46, height: 46)
 
@@ -442,7 +436,7 @@ struct SavedCardRow: View {
             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var initials: String {

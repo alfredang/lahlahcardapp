@@ -55,6 +55,7 @@ struct ContactsView: View {
 
                 list
             }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Contacts")
             .settingsGear()
             .toolbar {
@@ -209,60 +210,64 @@ struct ContactsView: View {
     private var contactsList: some View {
         if contacts.isEmpty {
             List {
-                screenshotSection
-                SwiftUI.Section {
-                    emptyState("person.crop.circle.badge.plus", "No contacts yet",
-                               "Scan someone's business card or QR code, add one from a screenshot of their email signature, or add a contact by hand.")
-                        .frame(minHeight: 260)
-                        .listRowBackground(Color.clear)
+                Group {
+                    screenshotSection
+                    SwiftUI.Section {
+                        emptyState("person.crop.circle.badge.plus", "No contacts yet",
+                                   "Scan someone's business card or QR code, add one from a screenshot of their email signature, or add a contact by hand.")
+                            .frame(minHeight: 260)
+                            .listRowBackground(Color.clear)
+                    }
                 }
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
         } else if filteredContacts.isEmpty, let filterTag {
             emptyState("tag", "No contacts in \(filterTag)",
                        "Open a contact and tap \(filterTag) under Categories to add it here.")
         } else {
             List {
-                screenshotSection
-                ForEach(filteredContacts) { contact in
-                    Button { editing = Draft(contact: contact) } label: {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(contact.displayName).font(.headline)
-                                if !contact.subtitle.isEmpty {
-                                    Text(contact.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Group {
+                    screenshotSection
+                    ForEach(filteredContacts) { contact in
+                        Button { editing = Draft(contact: contact) } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(contact.displayName).font(.headline)
+                                    if !contact.subtitle.isEmpty {
+                                        Text(contact.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    if !contact.email.isEmpty {
+                                        Text(contact.email).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if !contact.tagList.isEmpty {
+                                        Label(contact.tagList.joined(separator: " · "), systemImage: "tag.fill")
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(Theme.primary)
+                                            .labelStyle(.titleAndIcon)
+                                            .lineLimit(1)
+                                            .padding(.top, 2)
+                                    }
                                 }
-                                if !contact.email.isEmpty {
-                                    Text(contact.email).font(.caption).foregroundStyle(.secondary)
-                                }
-                                if !contact.tagList.isEmpty {
-                                    Label(contact.tagList.joined(separator: " · "), systemImage: "tag.fill")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(Theme.primary)
-                                        .labelStyle(.titleAndIcon)
-                                        .lineLimit(1)
-                                        .padding(.top, 2)
-                                }
+                                Spacer(minLength: 0)
+                                CardPhotoThumbnail(contactID: contact.id, imageAt: contact.cardImageAt, version: photoVersion)
                             }
-                            Spacer(minLength: 0)
-                            CardPhotoThumbnail(contactID: contact.id, imageAt: contact.cardImageAt, version: photoVersion)
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .contactActionsMenu(ContactLinks(contact, countryCode: account.preferences.countryCode))
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await delete(contact: contact) }
-                        } label: { Label("Delete", systemImage: "trash") }
+                        .buttonStyle(.plain)
+                        .contactActionsMenu(ContactLinks(contact, countryCode: account.preferences.countryCode))
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                Task { await delete(contact: contact) }
+                            } label: { Label("Delete", systemImage: "trash") }
+                        }
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
         }
     }
 
@@ -273,31 +278,33 @@ struct ContactsView: View {
                        "When someone shares their details on your public card, they appear here.")
         } else {
             List {
-                ForEach(leads) { lead in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(lead.displayName).font(.headline)
-                        if !lead.company.isEmpty {
-                            Text(lead.company).font(.subheadline).foregroundStyle(.secondary)
+                Group {
+                    ForEach(leads) { lead in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(lead.displayName).font(.headline)
+                            if !lead.company.isEmpty {
+                                Text(lead.company).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            if !lead.message.isEmpty {
+                                Text(lead.message).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                            Button("Save as contact") {
+                                Task { await saveLead(lead) }
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .padding(.top, 2)
                         }
-                        if !lead.message.isEmpty {
-                            Text(lead.message).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                Task { await dismissLead(lead) }
+                            } label: { Label("Dismiss", systemImage: "trash") }
                         }
-                        Button("Save as contact") {
-                            Task { await saveLead(lead) }
-                        }
-                        .font(.footnote.weight(.semibold))
-                        .padding(.top, 2)
-                    }
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await dismissLead(lead) }
-                        } label: { Label("Dismiss", systemImage: "trash") }
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
         }
     }
 
@@ -464,111 +471,114 @@ struct ContactEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if bannerPreview {
-                    Section {
-                        ContactBannerView(contact: bannerContact)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                            )
-                            .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                    } footer: {
-                        Text("Made from the screenshot. It changes as you edit and is saved as the contact's card.")
+                Group {
+                    if bannerPreview {
+                        Section {
+                            ContactBannerView(contact: bannerContact)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                                )
+                                .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        } footer: {
+                            Text("Made from the screenshot. It changes as you edit and is saved as the contact's card.")
+                        }
+                    } else if let photo {
+                        Section {
+                            CardPhotoHeader(image: photo)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
                     }
-                } else if let photo {
-                    Section {
-                        CardPhotoHeader(image: photo)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
+                    if let merge, !keptSeparate {
+                        mergeBanner(merge)
                     }
-                }
-                if let merge, !keptSeparate {
-                    mergeBanner(merge)
-                }
-                updateFromPictureSection
-                if !links.isEmpty {
-                    Section {
-                        ContactActionBar(links: links)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
+                    updateFromPictureSection
+                    if !links.isEmpty {
+                        Section {
+                            ContactActionBar(links: links)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
                     }
-                }
-                if !contact.id.isEmpty {
-                    opportunitiesSection
-                    appointmentsSection
-                }
-                Section("Person") {
-                    TextField("Name", text: $contact.name)
-                    TextField("Position", text: $contact.position)
-                }
-                Section("Company") {
-                    TextField("Company name", text: $contact.company)
-                    TextField("Office no.", text: $details.office)
-                        .keyboardType(.phonePad)
-                    HStack {
-                        TextField("Website", text: $details.website)
+                    if !contact.id.isEmpty {
+                        opportunitiesSection
+                        appointmentsSection
+                    }
+                    Section("Person") {
+                        TextField("Name", text: $contact.name)
+                        TextField("Position", text: $contact.position)
+                    }
+                    Section("Company") {
+                        TextField("Company name", text: $contact.company)
+                        TextField("Office no.", text: $details.office)
+                            .keyboardType(.phonePad)
+                        HStack {
+                            TextField("Website", text: $details.website)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            if let url = Self.webURL(details.website) {
+                                Link(destination: url) {
+                                    Image(systemName: "arrow.up.right.square")
+                                }
+                                .accessibilityLabel("Open website")
+                            }
+                        }
+                    }
+                    Section("Reach them") {
+                        TextField("Email", text: $contact.email)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                        TextField("Mobile", text: $contact.phone)
+                            .keyboardType(.phonePad)
+                        HStack {
+                            TextField("WhatsApp", text: $contact.whatsapp)
+                                .keyboardType(.phonePad)
+                            // There's no way to look a number up on WhatsApp;
+                            // most mobiles are on it.
+                            if contact.whatsapp.trimmed.isEmpty, !contact.phone.trimmed.isEmpty {
+                                Button("Same as mobile") { contact.whatsapp = contact.phone.trimmed }
+                                    .font(.footnote.weight(.semibold))
+                                    .buttonStyle(.borderless)
+                            }
+                        }
+                        TextField("LinkedIn", text: $details.linkedin)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        if let url = Self.webURL(details.website) {
-                            Link(destination: url) {
-                                Image(systemName: "arrow.up.right.square")
+                        TextField("Address", text: $contact.address)
+                    }
+                    Section {
+                        FlowLayout(spacing: 8) {
+                            ForEach(categoryOptions, id: \.self) { tag in
+                                TagChip(title: tag, selected: contact.hasTag(tag)) { toggle(tag) }
                             }
-                            .accessibilityLabel("Open website")
+                            TagChip(title: "New", selected: false, systemImage: "plus") {
+                                newTag = ""
+                                addingTag = true
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } header: {
+                        Text("Categories")
+                    }
+                    Section {
+                        TextField("Anything to remember about them",
+                                  text: $details.opportunities, axis: .vertical)
+                            .lineLimit(3...8)
+                    } header: {
+                        Text("Notes")
+                    } footer: {
+                        if !details.history.isEmpty {
+                            Text(details.history.joined(separator: "\n"))
                         }
                     }
                 }
-                Section("Reach them") {
-                    TextField("Email", text: $contact.email)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                    TextField("Mobile", text: $contact.phone)
-                        .keyboardType(.phonePad)
-                    HStack {
-                        TextField("WhatsApp", text: $contact.whatsapp)
-                            .keyboardType(.phonePad)
-                        // There's no way to look a number up on WhatsApp;
-                        // most mobiles are on it.
-                        if contact.whatsapp.trimmed.isEmpty, !contact.phone.trimmed.isEmpty {
-                            Button("Same as mobile") { contact.whatsapp = contact.phone.trimmed }
-                                .font(.footnote.weight(.semibold))
-                                .buttonStyle(.borderless)
-                        }
-                    }
-                    TextField("LinkedIn", text: $details.linkedin)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("Address", text: $contact.address)
-                }
-                Section {
-                    FlowLayout(spacing: 8) {
-                        ForEach(categoryOptions, id: \.self) { tag in
-                            TagChip(title: tag, selected: contact.hasTag(tag)) { toggle(tag) }
-                        }
-                        TagChip(title: "New", selected: false, systemImage: "plus") {
-                            newTag = ""
-                            addingTag = true
-                        }
-                    }
-                    .padding(.vertical, 4)
-                } header: {
-                    Text("Categories")
-                }
-                Section {
-                    TextField("Anything to remember about them",
-                              text: $details.opportunities, axis: .vertical)
-                        .lineLimit(3...8)
-                } header: {
-                    Text("Notes")
-                } footer: {
-                    if !details.history.isEmpty {
-                        Text(details.history.joined(separator: "\n"))
-                    }
-                }
+                .listRowBackground(Theme.surface)
             }
             .sheet(item: $opportunityEditor) { editor in
                 OpportunityEditSheet(task: editor.task, listen: editor.listen, fixedContact: editor.fixedContact)
@@ -651,9 +661,9 @@ struct ContactEditSheet: View {
                 HStack(spacing: 12) {
                     Image(systemName: "camera.viewfinder")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onEmber)
                         .frame(width: 34, height: 34)
-                        .background(Theme.gradientPrimary, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .background(Theme.ember, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Update from a photo or screenshot")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)

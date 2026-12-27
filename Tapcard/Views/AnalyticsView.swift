@@ -9,7 +9,7 @@ struct AnalyticsView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    private var accent: Color { Color(hex: Constants.accentHex) }
+    private var accent: Color { Theme.primary }
 
     var body: some View {
         NavigationStack {
@@ -35,6 +35,7 @@ struct AnalyticsView: View {
                     }
                 }
                 .padding()
+                .readableWidth()
             }
             .background(Theme.background)
             .navigationTitle("Analytics")
@@ -61,7 +62,7 @@ struct AnalyticsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(Color(.secondarySystemGroupedBackground),
+        .background(Theme.surface,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -80,7 +81,7 @@ struct AnalyticsView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
+        .background(Theme.surface,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
@@ -112,7 +113,7 @@ struct AnalyticsView: View {
                     .accessibilityLabel("\(card.views) views, \(card.taps) taps, \(card.leads) leads")
                 }
                 .padding()
-                .background(Color(.secondarySystemGroupedBackground),
+                .background(Theme.surface,
                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
@@ -131,7 +132,7 @@ struct AnalyticsView: View {
                 .font(.subheadline)
                 .padding(.vertical, 10)
                 .padding(.horizontal, 14)
-                .background(Color(.secondarySystemGroupedBackground),
+                .background(Theme.surface,
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             Text("Views and taps are counted on your card's web page. A WhatsApp QR opens WhatsApp directly, so its scans can't be counted; the Card link QR's are.")

@@ -18,7 +18,7 @@ struct CardResultView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "checkmark.seal.fill")
                         .font(.system(size: 48))
-                        .foregroundStyle(Theme.gradientPrimary)
+                        .foregroundStyle(Theme.ember)
                     Text("Your digital card is live")
                         .font(.title2.bold())
                         .foregroundStyle(Theme.foreground)
@@ -44,7 +44,7 @@ struct CardResultView: View {
                     } label: {
                         Label("Share card", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(GradientButtonStyle())
+                    .buttonStyle(EmberButtonStyle())
 
                     Button("Done", action: onDone)
                         .font(.headline)

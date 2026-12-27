@@ -17,38 +17,40 @@ struct AboutView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    header
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                }
+                Group {
+                    Section {
+                        header
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
 
-                Section("About") {
-                    Text("LahLah Card turns any paper business card into a live digital card. Scan a card and it's read entirely on-device; review the details, pick one of 20 illustrated designs, and publish a shareable page with its own link and QR code. Edit everything right on the card, capture leads from people who view it, keep contacts, categories and follow-ups organised in the built-in planner, and watch views, taps and leads in Analytics — all from your phone.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 4)
-                    LabeledContent("Version", value: Self.appVersion)
-                    LabeledContent("Developer", value: "Tertiary Infotech Academy Pte Ltd")
-                    Link(destination: Constants.supportURL) {
-                        Label("tertiaryinfotech.com", systemImage: "globe")
+                    Section("About") {
+                        Text("LahLah Card turns any paper business card into a live digital card. Scan a card and it's read entirely on-device; review the details, pick one of 20 illustrated designs, and publish a shareable page with its own link and QR code. Edit everything right on the card, capture leads from people who view it, keep contacts, categories and follow-ups organised in the built-in planner, and watch views, taps and leads in Analytics — all from your iPhone or iPad.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 4)
+                        LabeledContent("Version", value: Self.appVersion)
+                        LabeledContent("Developer", value: "Tertiary Infotech Academy Pte Ltd")
+                        Link(destination: Constants.supportURL) {
+                            Label("tertiaryinfotech.com", systemImage: "globe")
+                        }
+                        Link(destination: Constants.privacyPolicyURL) {
+                            Label("Privacy Policy", systemImage: "hand.raised.fill")
+                        }
+                        Link(destination: Constants.termsURL) {
+                            Label("Terms of Service", systemImage: "doc.text.fill")
+                        }
                     }
-                    Link(destination: Constants.privacyPolicyURL) {
-                        Label("Privacy Policy", systemImage: "hand.raised.fill")
-                    }
-                    Link(destination: Constants.termsURL) {
-                        Label("Terms of Service", systemImage: "doc.text.fill")
-                    }
-                }
 
-                Section {
-                    feedbackForm
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    Section {
+                        feedbackForm
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    }
                 }
+                .listRowBackground(Theme.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .emberList()
             .navigationTitle("About")
             .settingsGear()
             .toolbar {
@@ -81,7 +83,7 @@ struct AboutView: View {
             Image(uiImage: icon).resizable().scaledToFill()
         } else {
             ZStack {
-                Theme.gradientPrimary
+                Theme.banner
                 Image(systemName: "person.crop.rectangle.stack.fill")
                     .font(.system(size: 36, weight: .semibold))
                     .foregroundStyle(.white)
@@ -132,7 +134,7 @@ struct AboutView: View {
             sendButton("Send via WhatsApp", icon: "paperplane.fill",
                        color: Color(hex: "#25D366"), url: whatsAppURL, via: "WhatsApp")
             sendButton("Send via Email", icon: "envelope.fill",
-                       color: Theme.primary, url: emailURL, via: "Mail")
+                       color: Theme.solid, url: emailURL, via: "Mail")
 
             Text(sentVia.map { "Thanks! Finish sending in \($0)." }
                  ?? "WhatsApp +65 8866 6375 · \(Self.supportEmail). Your app version is added.")
@@ -153,7 +155,7 @@ struct AboutView: View {
 
     private var fieldBackground: some View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(Color(.secondarySystemGroupedBackground))
+            .fill(Theme.surface)
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(Color.secondary.opacity(0.25), lineWidth: 1))
     }

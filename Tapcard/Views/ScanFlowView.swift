@@ -65,7 +65,7 @@ struct ScanFlowView: View {
             Spacer()
             Image(systemName: "rectangle.dashed.and.paperclip")
                 .font(.system(size: 64))
-                .foregroundStyle(Color(hex: Constants.accentHex))
+                .foregroundStyle(Theme.primary)
             Text("Point your camera at a business card")
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
@@ -84,6 +84,7 @@ struct ScanFlowView: View {
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
+            .tint(Theme.solid)
 
             Button("Enter details manually") {
                 model.startManualEntry()

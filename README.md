@@ -12,7 +12,7 @@
 
 Point your camera at a business card. LahLah Card reads it on-device with VisionKit/Vision OCR,
 sets up your account, and publishes a live digital card with a QR code — backed by the
-[LahLah Card](https://tapcard.tertiaryinfotech.com) platform.
+[LahLah Card](https://lahlahcard.tertiaryinfotech.com) platform.
 
 <a href="https://apps.apple.com/us/app/tertiary-tapcard/id6780261599">
   <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="48">
@@ -116,7 +116,7 @@ the top of the list ("You just took a screenshot — Add").
 - **Apple Intelligence images** — create the banner or profile photo with Image Playground
   (on-device), from your own prompt such as "Singapore skyline".
 - **Synced with the web** — Settings read and write the same account preferences as
-  [tapcard.tertiaryinfotech.com/settings](https://tapcard.tertiaryinfotech.com/settings)
+  [lahlahcard.tertiaryinfotech.com/settings](https://lahlahcard.tertiaryinfotech.com/settings)
   (`/api/mobile/settings`), and keep working offline.
 - **Use my LinkedIn photo** — signs in to LinkedIn inside the app
   (`ASWebAuthenticationSession`, callback `tapcard://linkedin`) and puts the photo on your
@@ -165,7 +165,7 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
 
 ## Backend contract
 
-The app talks to one endpoint on the [LahLah Card](https://tapcard.tertiaryinfotech.com) platform
+The app talks to one endpoint on the [LahLah Card](https://lahlahcard.tertiaryinfotech.com) platform
 (Next.js + Prisma + PostgreSQL on Coolify):
 
 ```
@@ -214,7 +214,7 @@ xcodebuild -project Tapcard.xcodeproj -scheme Tapcard \
   or appointment is saved to your account.
 - Only the card you publish (your name, contact details and email) — and the contacts you
   choose to save from other people's cards, with their card photos — are sent to your LahLah Card account; `PrivacyInfo.xcprivacy` declares this as app-functionality data, not tracking.
-- Full policy: [tapcard.tertiaryinfotech.com/privacy](https://tapcard.tertiaryinfotech.com/privacy)
+- Full policy: [lahlahcard.tertiaryinfotech.com/privacy](https://lahlahcard.tertiaryinfotech.com/privacy)
   — linked from the About tab and from the App Store listing, next to the
   [Terms of Service](https://www.tertiaryinfotech.com/terms).
 
@@ -224,7 +224,7 @@ xcodebuild -project Tapcard.xcodeproj -scheme Tapcard \
 
 **[Tertiary Infotech Academy Pte Ltd](https://www.tertiaryinfotech.com/)**
 
-Companion iOS client for the [LahLah Card](https://tapcard.tertiaryinfotech.com) digital
+Companion iOS client for the [LahLah Card](https://lahlahcard.tertiaryinfotech.com) digital
 business-card + CRM platform.
 
 [Download LahLah Card on the App Store](https://apps.apple.com/us/app/tertiary-tapcard/id6780261599)

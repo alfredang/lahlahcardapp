@@ -245,7 +245,7 @@ struct ScreenshotEntryRow: View {
                 Spacer(minLength: 0)
                 Button("Add") { onRequest(.latest) }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.primary)
+                    .tint(Theme.solid)
                 Button { onDismissFresh() } label: {
                     Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                 }
@@ -279,8 +279,8 @@ struct ScreenshotEntryRow: View {
     private func icon(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onEmber)
             .frame(width: 38, height: 38)
-            .background(Theme.gradientPrimary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Theme.ember, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

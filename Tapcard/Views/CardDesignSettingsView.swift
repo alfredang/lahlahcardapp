@@ -150,7 +150,7 @@ struct CardDesignSettingsView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(GradientButtonStyle())
+                .buttonStyle(EmberButtonStyle())
                 Button {
                     generating = .avatar
                 } label: {

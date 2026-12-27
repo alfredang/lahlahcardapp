@@ -1,24 +1,25 @@
 import SwiftUI
 
-/// The LahLah Card design system — a port of the web app's `globals.css`
-/// (tapcard.tertiaryinfotech.com): a violet primary, coral accent and teal
-/// highlight, in the site's light and dark palettes. Which one shows follows
-/// Settings → Appearance (System / Light / Dark).
-///
-/// Hex values are the sRGB equivalents of the site's HSL custom properties.
+/// LahLah Ember, the look the LahLah apps share: warm paper, white cards, dark ink and one ember
+/// accent, with a warm dark version. Which one shows follows Settings → Appearance.
+/// The 20 card designs are not part of it: they are the owner's published look (see `CardTheme`).
 enum Theme {
-    // Neutrals — `--background` … `--input`
-    static let background = Color(light: "#FCFBFF", dark: "#0D0916")
-    static let surface = Color(light: "#FFFFFF", dark: "#130E20")
-    static let surface2 = Color(light: "#F7F4FB", dark: "#1D162C")
-    static let foreground = Color(light: "#19112D", dark: "#F9F8FC")
-    static let mutedForeground = Color(light: "#655C7A", dark: "#A8A0BA")
-    static let border = Color(light: "#E4DDEE", dark: "#2E2640")
+    // Neutrals
+    static let background = Color(light: "#F3F1EB", dark: "#1C1B19")
+    static let surface = Color(light: "#FFFFFF", dark: "#2D2B28")
+    static let surface2 = Color(light: "#FCFBF8", dark: "#383530")
+    static let foreground = Color(light: "#1C1B19", dark: "#F3F1EB")
+    static let mutedForeground = Color(light: "#6B6961", dark: "#B3AFA5")
+    static let border = Color(light: "#E4E0D6", dark: "#45423D")
 
-    // Brand — `--primary`, `--accent` (coral), `--highlight` (teal)
-    static let primary = Color(light: "#6A47F5", dark: "#886CF9")
-    static let accent = Color(light: "#F86E59", dark: "#F77864")
-    static let highlight = Color(light: "#16B6A0", dark: "#23C7B2")
+    // Brand
+    /// Ember for text, icons and controls: deeper in light, so it stays readable when small.
+    static let primary = Color(light: "#B24A18", dark: "#F2935F")
+    /// The brand ember, for fills, with `onEmber` text. The same in light and dark.
+    static let ember = Color(hex: "#E8743B")
+    static let onEmber = Color(hex: "#1C1B19")
+    /// A deep ember fill that carries white text in light and dark.
+    static let solid = Color(hex: "#B24A18")
     static let success = Color(light: "#259D65", dark: "#3BC283")
 
     /// The light palette, fixed. Card designs are the owner's published look
@@ -29,50 +30,47 @@ enum Theme {
         static let border = Color(hex: "#E4DDEE")
     }
 
-    /// `.gradient-primary` — linear-gradient(100deg, primary, accent).
-    static let gradientPrimary = LinearGradient(
-        colors: [primary, accent],
+    /// Ember banner for full-width artwork with large white text.
+    static let banner = LinearGradient(
+        colors: [Color(hex: "#D9632B"), Color(hex: "#9E3D0F")],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    /// `--radius: 0.85rem` ≈ 14pt — the web's default corner radius.
+    /// The default corner radius.
     static let radius: CGFloat = 14
 }
 
-// ─── Reusable web-styled chrome ─────────────────────────────────────────────
+// ─── Reusable chrome ─────────────────────────────────────────────
 
-/// The web `Surface` card: translucent white, hairline border, soft shadow.
+/// A raised card: white, hairline border, soft shadow.
 struct SurfaceCard: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background(Theme.surface.opacity(0.8),
+            .background(Theme.surface,
                         in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
                     .stroke(Theme.border, lineWidth: 1)
             )
-            .shadow(color: Theme.primary.opacity(0.10), radius: 24, y: 12)
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
     }
 }
 
-/// The web `variant="primary"` button: violet→coral gradient, white text,
-/// violet glow shadow.
-struct GradientButtonStyle: ButtonStyle {
+/// The main action: ember fill with dark ink text, as in every LahLah app.
+struct EmberButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onEmber)
             .frame(maxWidth: .infinity)
             .frame(height: 50)
-            .background(Theme.gradientPrimary,
+            .background(Theme.ember,
                         in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-            .shadow(color: Theme.primary.opacity(configuration.isPressed ? 0.15 : 0.30),
-                    radius: 14, y: 8)
             .opacity(configuration.isPressed ? 0.9 : 1)
     }
 }
 
-/// The web `variant="outline"` button: transparent on white, hairline border.
+/// The second action: white with a hairline border.
 struct OutlineButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -90,32 +88,45 @@ struct OutlineButtonStyle: ButtonStyle {
 }
 
 extension View {
-    /// Wrap in a web-style `Surface` card.
+    /// Wrap in a raised card.
     func surfaceCard() -> some View { modifier(SurfaceCard()) }
 
-    /// The auth/landing page backdrop: light lavender with the site's
-    /// top violet wash (`from-primary/10 via-transparent`).
+    /// The page backdrop for the welcome and sign-in screens.
     func tapcardBackground() -> some View {
-        background(
-            ZStack {
-                Theme.background
-                LinearGradient(colors: [Theme.primary.opacity(0.10), .clear, .clear],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .ignoresSafeArea()
-        )
+        background(Theme.background.ignoresSafeArea())
+    }
+
+    func emberList() -> some View { modifier(EmberList()) }
+
+    /// Keeps content a comfortable width and centred on iPad. No effect on iPhone.
+    func readableWidth(_ width: CGFloat = 700) -> some View {
+        frame(maxWidth: width).frame(maxWidth: .infinity)
     }
 }
 
-/// "LahLah Card" wordmark in the site's `.gradient-text` style.
-struct GradientText: View {
+/// A list or form on warm paper, kept to a comfortable width and centred on iPad.
+private struct EmberList: ViewModifier {
+    @State private var width: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, sizeClass == .regular ? max(20, (width - 700) / 2) : nil, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+    }
+}
+
+/// "LahLah Card" wordmark.
+struct Wordmark: View {
     let text: String
     var font: Font = .system(size: 40, weight: .bold, design: .rounded)
 
     var body: some View {
         Text(text)
             .font(font)
-            .foregroundStyle(Theme.gradientPrimary)
+            .foregroundStyle(Theme.foreground)
     }
 }
 

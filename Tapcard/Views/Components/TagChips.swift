@@ -63,7 +63,7 @@ struct TagChip: View {
             .padding(.vertical, 7)
             .foregroundStyle(selected ? Color.white : Theme.primary)
             .background(
-                Capsule().fill(selected ? Theme.primary : Theme.primary.opacity(0.10))
+                Capsule().fill(selected ? Theme.solid : Theme.primary.opacity(0.10))
             )
             .contentShape(Capsule())
         }
@@ -94,36 +94,39 @@ struct TagManagerView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    ForEach(account.contactTags, id: \.self) { tag in
-                        Button {
-                            renameText = tag
-                            renaming = tag
-                        } label: {
-                            HStack {
-                                Label(tag, systemImage: "tag")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Text("\(count(tag))").foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        ForEach(account.contactTags, id: \.self) { tag in
+                            Button {
+                                renameText = tag
+                                renaming = tag
+                            } label: {
+                                HStack {
+                                    Label(tag, systemImage: "tag")
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Text("\(count(tag))").foregroundStyle(.secondary)
+                                }
+                            }
+                            .swipeActions {
+                                Button(role: .destructive) { confirmDelete = tag } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
                             }
                         }
-                        .swipeActions {
-                            Button(role: .destructive) { confirmDelete = tag } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
-                    }
-                    .onMove { account.moveTags(fromOffsets: $0, toOffset: $1) }
+                        .onMove { account.moveTags(fromOffsets: $0, toOffset: $1) }
 
-                    Button {
-                        newName = ""
-                        adding = true
-                    } label: {
-                        Label("Add category", systemImage: "plus.circle.fill")
+                        Button {
+                            newName = ""
+                            adding = true
+                        } label: {
+                            Label("Add category", systemImage: "plus.circle.fill")
+                        }
+                    } footer: {
+                        Text("Tap a category to rename it, swipe to delete. Changes apply to every contact in it, here and on the web.")
                     }
-                } footer: {
-                    Text("Tap a category to rename it, swipe to delete. Changes apply to every contact in it, here and on the web.")
                 }
+                .listRowBackground(Theme.surface)
             }
             .listStyle(.insetGrouped)
             .disabled(working)

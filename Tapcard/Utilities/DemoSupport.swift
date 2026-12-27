@@ -57,7 +57,7 @@ enum DemoSupport {
         c.website = "https://lumen.studio"
         c.address = "71 Ayer Rajah Crescent, Singapore"
         c.linkedin = "linkedin.com/in/jordanavery"
-        c.theme = .modern
+        c.theme = .amber
         if seedCards, let photo = ProcessInfo.processInfo.environment["TAPCARD_DEMO_PHOTO"] {
             c.profilePhoto = photo
         }
@@ -67,11 +67,11 @@ enum DemoSupport {
     static var demoSavedCards: [SavedCard] {
         [
             SavedCard(id: "demo1", fullName: "Jordan Avery", company: "Lumen Studio",
-                      slug: "jordan-avery", url: "https://tapcard.tertiaryinfotech.com/c/jordan-avery",
+                      slug: "jordan-avery", url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery",
                       createdAt: Date(timeIntervalSince1970: 1_760_000_000),
                       details: demoCard),
             SavedCard(id: "demo2", fullName: "Mei Lin Tan", company: "Northwind Ventures",
-                      slug: "mei-lin-tan", url: "https://tapcard.tertiaryinfotech.com/c/mei-lin-tan",
+                      slug: "mei-lin-tan", url: "https://lahlahcard.tertiaryinfotech.com/c/mei-lin-tan",
                       createdAt: Date(timeIntervalSince1970: 1_759_000_000)),
         ]
     }

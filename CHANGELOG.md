@@ -3,6 +3,13 @@
 All notable changes to LahLah Card (iOS, called Tapcard before 1.9.0) are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.9.3] — 2026-12-27 · build 29
+
+### What's new
+- New LahLah Ember look: warm paper, white cards and an ember accent, in light and dark. Your card designs stay as you set them
+- Better on iPad: lists, forms and the card page keep a comfortable width in portrait and landscape
+- LahLah Card has a new web address: lahlahcard.tertiaryinfotech.com. Links and QR codes you have already shared keep working
+
 ## [1.9.1] — 2026-12-26 · build 27
 
 ### What's new

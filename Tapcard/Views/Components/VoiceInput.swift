@@ -16,12 +16,12 @@ struct VoiceInputCard: View {
                 Image(systemName: speech.isListening ? "waveform" : "mic.fill")
                     .font(.system(size: 24, weight: .semibold))
                     .symbolEffect(.variableColor.iterative, isActive: speech.isListening)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(speech.isListening ? .white : Theme.onEmber)
                     .frame(width: 60, height: 60)
                     .background(
-                        Circle().fill(speech.isListening ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.gradientPrimary))
+                        Circle().fill(speech.isListening ? Theme.solid : Theme.ember)
                     )
-                    .shadow(color: Theme.primary.opacity(0.3), radius: 8, y: 4)
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(speech.isListening ? "Stop listening" : "Speak")
@@ -76,29 +76,32 @@ struct ContactPickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Button {
-                    onPick(nil); dismiss()
-                } label: {
-                    Label("No contact", systemImage: "person.crop.circle.badge.xmark")
-                }
-                ForEach(filtered) { contact in
+                Group {
                     Button {
-                        onPick(contact); dismiss()
+                        onPick(nil); dismiss()
                     } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(contact.displayName).foregroundStyle(.primary)
-                                if !contact.subtitle.isEmpty {
-                                    Text(contact.subtitle).font(.caption).foregroundStyle(.secondary)
+                        Label("No contact", systemImage: "person.crop.circle.badge.xmark")
+                    }
+                    ForEach(filtered) { contact in
+                        Button {
+                            onPick(contact); dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(contact.displayName).foregroundStyle(.primary)
+                                    if !contact.subtitle.isEmpty {
+                                        Text(contact.subtitle).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
-                            }
-                            Spacer()
-                            if contact.id == selectedId {
-                                Image(systemName: "checkmark").foregroundStyle(Theme.primary)
+                                Spacer()
+                                if contact.id == selectedId {
+                                    Image(systemName: "checkmark").foregroundStyle(Theme.primary)
+                                }
                             }
                         }
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
             .searchable(text: $query, prompt: "Name or company")
             .navigationTitle("Choose a contact")

@@ -11,7 +11,7 @@ struct ShareToolsView: View {
     @State private var backgroundImage: UIImage?
     @State private var showShare = false
 
-    private var accent: Color { Color(hex: Constants.accentHex) }
+    private var accent: Color { Theme.primary }
 
     var body: some View {
         ScrollView {
@@ -48,7 +48,7 @@ struct ShareToolsView: View {
                 .font(.footnote.monospaced())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(Color(.secondarySystemGroupedBackground),
+                .background(Theme.surface,
                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             Button {
                 UIPasteboard.general.string = signatureText
@@ -60,7 +60,7 @@ struct ShareToolsView: View {
                     .padding(.vertical, 10)
             }
             .buttonStyle(.borderedProminent)
-            .tint(accent)
+            .tint(Theme.solid)
             Text("Paste it into your email app's signature settings — every email then links to your card.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -114,9 +114,7 @@ private struct VirtualBackgroundCanvas: View {
         GeometryReader { geo in
             let unit = geo.size.height / 1080
             ZStack {
-                LinearGradient(colors: [Color(hex: Constants.accentDeepHex),
-                                        Color(hex: Constants.coralHex)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Theme.banner
                 Circle()
                     .fill(accent.opacity(0.25))
                     .frame(width: 900 * unit)

@@ -5,7 +5,7 @@ import Foundation
 /// Postgres database.
 enum Constants {
     /// Production LahLah Card backend (Next.js on Coolify).
-    static let apiBaseURL = URL(string: "https://tapcard.tertiaryinfotech.com")!
+    static let apiBaseURL = URL(string: "https://lahlahcard.tertiaryinfotech.com")!
 
     /// Onboarding endpoint: account-setup + digital-card creation in one call.
     static let onboardPath = "/api/mobile/onboard"
@@ -18,17 +18,9 @@ enum Constants {
     /// backend sets `MOBILE_API_KEY`; the header is omitted when blank.
     static let mobileKey = ""
 
-    /// Brand palette, matching tapcard.tertiaryinfotech.com: a violet primary
-    /// with a coral and a teal secondary used for gradients and highlights.
-    /// Kept in sync with `Theme` (the full design system port).
-    static let accentHex = "#6A47F5"     // --primary  hsl(252 90% 62%)
-    static let accentDeepHex = "#5B3FE0"
-    static let coralHex = "#F86E59"      // --accent   hsl(8 92% 66%)
-    static let tealHex = "#16B6A0"       // --highlight hsl(172 78% 40%)
-
     static let supportURL = URL(string: "https://www.tertiaryinfotech.com")!
     /// Also set as the App Store listing's Privacy Policy URL.
-    static let privacyPolicyURL = URL(string: "https://tapcard.tertiaryinfotech.com/privacy")!
+    static let privacyPolicyURL = URL(string: "https://lahlahcard.tertiaryinfotech.com/privacy")!
     /// The company Terms page, linked by every LahLah app.
     static let termsURL = URL(string: "https://www.tertiaryinfotech.com/terms")!
 }

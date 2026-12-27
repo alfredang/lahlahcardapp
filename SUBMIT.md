@@ -20,7 +20,7 @@ Everything is built and signed. Two steps need your accounts; the rest is automa
 The app posts to `POST /api/mobile/onboard` (already pushed to `alfredang/tapcard`, commit on `main`).
 Trigger a redeploy in Coolify so the endpoint goes live, then verify:
 ```bash
-curl -i -X POST https://tapcard.tertiaryinfotech.com/api/mobile/onboard \
+curl -i -X POST https://lahlahcard.tertiaryinfotech.com/api/mobile/onboard \
   -H 'Content-Type: application/json' -d '{"fullName":"Test","email":"t@example.com"}'
 # expect HTTP 200 with a card.url
 ```

@@ -19,70 +19,73 @@ struct WhatsAppQRLinkView: View {
 
     var body: some View {
         Form {
-            if !saved.isEmpty {
-                Section {
-                    QRCodeImage(payload: saved, mode: .whatsapp)
-                        .frame(width: 170, height: 170)
-                        .padding(12)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(Theme.border, lineWidth: 1))
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .accessibilityLabel("Your WhatsApp QR code")
-                } footer: {
-                    Text("Scanning this adds you as a WhatsApp contact, the same as the code in WhatsApp.")
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                }
-            }
-
-            Section {
-                PhotosPicker(selection: $photoItem, matching: .screenshots) {
-                    Label("Read from a screenshot", systemImage: "photo.on.rectangle")
-                }
-                Button {
-                    entry = UIPasteboard.general.string ?? ""
-                    message = link == nil ? "The clipboard has no WhatsApp QR link." : nil
-                } label: {
-                    Label("Paste link", systemImage: "doc.on.clipboard")
-                }
-                TextField("https://wa.me/qr/…", text: $entry, axis: .vertical)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                if let message {
-                    Text(message).font(.footnote).foregroundStyle(.red)
-                } else if !entry.trimmed.isEmpty && link == nil {
-                    Text("That isn't a WhatsApp QR link — it looks like wa.me/qr/…")
-                        .font(.footnote).foregroundStyle(.red)
-                }
-            } header: {
-                Text(saved.isEmpty ? "Add your WhatsApp QR" : "Replace it")
-            } footer: {
-                Text("In WhatsApp, open Settings and tap the QR icon next to your name. Take a screenshot of the code, or tap share and copy the link, then come back here.")
-            }
-
-            Section {
-                Button {
-                    save(link)
-                } label: {
-                    HStack {
-                        Text("Save")
-                        if isSaving { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(link == nil || link == saved || isSaving)
-
+            Group {
                 if !saved.isEmpty {
-                    Button("Remove — open a chat instead", role: .destructive) {
-                        save("")
+                    Section {
+                        QRCodeImage(payload: saved, mode: .whatsapp)
+                            .frame(width: 170, height: 170)
+                            .padding(12)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .stroke(Theme.border, lineWidth: 1))
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                            .accessibilityLabel("Your WhatsApp QR code")
+                    } footer: {
+                        Text("Scanning this adds you as a WhatsApp contact, the same as the code in WhatsApp.")
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
                     }
-                    .disabled(isSaving)
                 }
-            } footer: {
-                Text("Without it, your WhatsApp QR opens a chat with you and an intro message ready to send.")
+
+                Section {
+                    PhotosPicker(selection: $photoItem, matching: .screenshots) {
+                        Label("Read from a screenshot", systemImage: "photo.on.rectangle")
+                    }
+                    Button {
+                        entry = UIPasteboard.general.string ?? ""
+                        message = link == nil ? "The clipboard has no WhatsApp QR link." : nil
+                    } label: {
+                        Label("Paste link", systemImage: "doc.on.clipboard")
+                    }
+                    TextField("https://wa.me/qr/…", text: $entry, axis: .vertical)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    if let message {
+                        Text(message).font(.footnote).foregroundStyle(.red)
+                    } else if !entry.trimmed.isEmpty && link == nil {
+                        Text("That isn't a WhatsApp QR link — it looks like wa.me/qr/…")
+                            .font(.footnote).foregroundStyle(.red)
+                    }
+                } header: {
+                    Text(saved.isEmpty ? "Add your WhatsApp QR" : "Replace it")
+                } footer: {
+                    Text("In WhatsApp, open Settings and tap the QR icon next to your name. Take a screenshot of the code, or tap share and copy the link, then come back here.")
+                }
+
+                Section {
+                    Button {
+                        save(link)
+                    } label: {
+                        HStack {
+                            Text("Save")
+                            if isSaving { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(link == nil || link == saved || isSaving)
+
+                    if !saved.isEmpty {
+                        Button("Remove — open a chat instead", role: .destructive) {
+                            save("")
+                        }
+                        .disabled(isSaving)
+                    }
+                } footer: {
+                    Text("Without it, your WhatsApp QR opens a chat with you and an intro message ready to send.")
+                }
             }
+            .listRowBackground(Theme.surface)
         }
         .navigationTitle("WhatsApp QR")
         .navigationBarTitleDisplayMode(.inline)

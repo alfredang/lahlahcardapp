@@ -50,7 +50,7 @@ struct SavedCardDetailView: View {
                     } label: {
                         actionLabel("Share", icon: "square.and.arrow.up")
                     }
-                    .buttonStyle(GradientButtonStyle())
+                    .buttonStyle(EmberButtonStyle())
                 }
 
                 NavigationLink {
