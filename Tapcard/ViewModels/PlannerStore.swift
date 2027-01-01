@@ -12,12 +12,14 @@ final class PlannerStore {
     /// The account's contacts, to link and to recognise names in speech.
     private(set) var contacts: [Contact] = []
     private(set) var isLoading = false
+    private(set) var lastReload = Date.distantPast
 
     func reload(token: String?) async {
         guard let token else {
             opportunities = []; appointments = []; contacts = []
             return
         }
+        lastReload = Date()
         isLoading = true
         async let t = try? TapcardAPI.fetchTasks(token: token)
         async let a = try? TapcardAPI.fetchAppointments(token: token)

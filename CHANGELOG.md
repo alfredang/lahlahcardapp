@@ -3,6 +3,15 @@
 All notable changes to LahLah Card (iOS, called Tapcard before 1.9.0) are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.9.4] — 2027-01-02 · build 30
+
+### What's new
+- Scanning a card finds the company name more reliably, even when the job title is unusual or printed in an unusual place
+- Contacts and the planner refresh when you come back to the app, so changes made on the web or another phone show up
+
+### Changed
+- `ContactParser`: job titles and company words match whole words; title and company are chosen from the whole card (legal suffix, then email domain, then company word), and a work email domain names the company when nothing else does. Twin of Android `CardParser`.
+
 ## [1.9.3] — 2026-12-27 · build 29
 
 ### What's new

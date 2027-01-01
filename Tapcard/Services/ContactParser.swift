@@ -12,19 +12,39 @@ enum ContactParser {
     // Phone: 7+ digits allowing +, spaces, dashes, parentheses and dots.
     private static let phoneRegex = #"(\+?\d[\d\s().\-]{6,}\d)"#
 
-    private static let titleKeywords = [
-        "ceo", "cto", "cfo", "coo", "founder", "co-founder", "president",
-        "director", "manager", "engineer", "developer", "designer", "consultant",
-        "officer", "head", "lead", "specialist", "analyst", "architect",
-        "executive", "owner", "partner", "vp", "vice president", "sales",
-        "marketing", "account", "principal", "associate", "coordinator",
-    ]
-    private static let companyKeywords = [
-        "inc", "llc", "ltd", "pte", "corp", "company", "co.", "group",
-        "technologies", "technology", "solutions", "systems", "labs", "studio",
-        "consulting", "global", "ventures", "partners", "holdings", "academy",
-        "infotech", "institute", "agency", "enterprise", "international",
-    ]
+    // Matched as whole words: "coo" must not match "Cooperative". Keep in sync
+    // with Android `CardParser`.
+    private static let titleWords = wordPattern([
+        "manager", "director", "engineer", "developer", "programmer", "ceo", "cto", "cfo", "coo", "cio", "cmo",
+        "chairman", "chairwoman", "chairperson", "chalrman", "md", "gm", "founder", "cofounder", "president",
+        "officer", "consultant", "analyst", "designer", "head", "lead", "leader", "executive", "specialist",
+        "coordinator", "architect", "administrator", "supervisor", "partner", "associate", "owner", "sales",
+        "marketing", "account", "accountant", "vp", "principal", "trainer", "lecturer", "teacher", "professor",
+        "secretary", "assistant", "editor", "advisor", "adviser", "agent", "realtor", "lawyer", "solicitor",
+    ])
+    private static let companyWords = wordPattern([
+        "ltd", "limited", "llc", "llp", "inc", "incorporated", "corp", "corporation", "pte", "bhd", "co.",
+        "company", "group", "technologies", "technology", "solutions", "services", "systems", "consulting",
+        "consultancy", "enterprise", "enterprises", "holdings", "industries", "ventures", "partners", "academy",
+        "studio", "studios", "labs", "global", "international", "infotech", "institute", "agency", "university",
+        "college", "polytechnic", "school", "association", "society", "foundation", "ministry", "council",
+        "hospital", "clinic", "bank",
+    ])
+    /// A registered company's ending: that line is the company, whatever else is on it.
+    private static let legalWords = wordPattern(
+        ["ltd", "limited", "llc", "llp", "inc", "incorporated", "corp", "corporation", "pte", "bhd"])
+    private static let placeWords = wordPattern([
+        "street", "st", "road", "rd", "avenue", "ave", "lane", "drive", "crescent", "square", "tower", "building",
+        "blk", "block", "floor", "level", "unit", "blvd", "boulevard", "jalan", "jln", "plaza", "singapore",
+    ])
+
+    private static func wordPattern(_ words: [String]) -> String {
+        "(?<![a-z])(?:" + words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")(?![a-z])"
+    }
+
+    private static func has(_ pattern: String, _ line: String) -> Bool {
+        line.lowercased().range(of: pattern, options: .regularExpression) != nil
+    }
 
     /// - Parameter signature: the lines come from an email signature (see
     ///   `signatureLines`), not a printed card: a short capitalised line after
@@ -64,35 +84,37 @@ enum ContactParser {
         // "Dr. Alfred Ang, DACE, ACTA, …" fails it for being too long.
         let detectedName = personalName(in: remaining)
 
-        // Classify the leftover text lines.
-        var nameCandidate: String?
-        var titleCandidate: String?
-        var companyCandidate: String?
-        var addressParts: [String] = []
+        card.website = fixMisreadDomain(card.website, email: card.email)
 
-        for var line in remaining {
-            if let detectedName, line.localizedCaseInsensitiveContains(detectedName) {
-                // Strip the person (and any dangling comma) out of the line;
-                // whatever remains (credentials, address) is classified below.
-                line = line.replacingOccurrences(of: detectedName, with: "",
-                                                 options: .caseInsensitive)
-                    .trimmingCharacters(in: CharacterSet(charactersIn: " ,·|"))
-                if line.isEmpty { continue }
-            }
-            let lower = line.lowercased()
-            if titleCandidate == nil, titleKeywords.contains(where: { lower.contains($0) }) {
-                titleCandidate = line
-            } else if companyCandidate == nil, companyKeywords.contains(where: { lower.contains($0) }) {
-                companyCandidate = line
-            } else if looksLikeAddress(line) {
+        // Strip the person (and any dangling comma) out of their line; whatever
+        // remains (credentials, address) is classified below.
+        let rest = remaining.compactMap { line -> String? in
+            guard let detectedName, line.localizedCaseInsensitiveContains(detectedName) else { return line }
+            let left = line.replacingOccurrences(of: detectedName, with: "", options: .caseInsensitive)
+                .trimmingCharacters(in: CharacterSet(charactersIn: " ,·|"))
+            return left.isEmpty ? nil : left
+        }
+
+        // The job title and the company are picked from the whole card before
+        // the other lines are sorted, so a line nobody recognises can't take
+        // the company's place and push the real one into the address.
+        let domain = signature ? "" : workDomain(card.email)
+        let title = rest.first { has(titleWords, $0) && (signature || !has(companyWords, $0)) }
+            ?? rest.first { has(titleWords, $0) && !has(legalWords, $0) }
+        var company = rest.first { $0 != title && has(legalWords, $0) }
+            ?? rest.first { $0 != title && matchesDomain($0, domain) }
+            ?? rest.first { $0 != title && has(companyWords, $0) && !looksLikeAddress($0) }
+
+        var nameCandidate: String?
+        var addressParts: [String] = []
+        for line in rest where line != title && line != company {
+            if looksLikeAddress(line) {
                 addressParts.append(line)
             } else if nameCandidate == nil, detectedName == nil, looksLikeName(line) {
                 nameCandidate = line
-            } else if companyCandidate == nil, detectedName != nil || (signature && nameCandidate != nil),
-                      looksLikeName(line) {
-                // We already know who the person is — a short capitalized line
-                // is then almost always the brand/logo text.
-                companyCandidate = line
+            } else if company == nil, detectedName != nil || nameCandidate != nil,
+                      looksLikeCompany(line, signature: signature) {
+                company = line
             } else if signature, !line.contains(where: \.isNumber) {
                 // A signature's slogan ("Always Professional, Always Caring").
                 continue
@@ -101,11 +123,70 @@ enum ContactParser {
             }
         }
 
-        card.fullName = detectedName ?? nameCandidate ?? remaining.first ?? ""
-        card.jobTitle = titleCandidate ?? ""
-        card.company = companyCandidate ?? ""
-        card.address = addressParts.joined(separator: ", ")
+        card.fullName = detectedName ?? nameCandidate ?? remaining.first { $0 != title && $0 != company } ?? ""
+        card.jobTitle = title ?? ""
+        // A logo the text reader can't read: the work email still says who it is.
+        card.company = company ?? companyFromDomain(domain)
+        card.address = addressParts.filter { $0 != card.fullName }.joined(separator: ", ")
         return card
+    }
+
+    // MARK: - Company
+
+    /// A line that can be the company when no line says so itself: like a name,
+    /// or up to 7 mostly capitalised words, and never a street or building.
+    private static func looksLikeCompany(_ line: String, signature: Bool) -> Bool {
+        if signature { return looksLikeName(line) }
+        guard !line.contains(where: \.isNumber) else { return false }
+        let words = line.split(separator: " ")
+        if words.count <= 4 { return looksLikeName(line) && !has(placeWords, line) }
+        return words.count <= 7 && !line.hasSuffix(".") && !line.contains(",")
+            && words.filter { $0.first?.isUppercase == true }.count * 2 > words.count
+    }
+
+    private static let mailProviders: Set<String> = [
+        "gmail", "googlemail", "yahoo", "ymail", "hotmail", "outlook", "live", "msn", "icloud", "me", "mac", "aol",
+        "proton", "protonmail", "pm", "gmx", "zoho", "mail", "qq", "163", "126", "singnet", "starhub", "pacific",
+        "example",
+    ]
+    private static let secondLevel: Set<String> = ["com", "co", "org", "net", "edu", "gov", "ac"]
+
+    private static func mailHost(_ email: String) -> String {
+        email.lowercased().split(separator: "@").dropFirst().first.map(String.init) ?? ""
+    }
+
+    /// "merliontribe" from ann@mail.merliontribe.com.sg; "" for Gmail and other mail providers.
+    private static func workDomain(_ email: String) -> String {
+        let labels = mailHost(email).split(separator: ".").map(String.init)
+        guard labels.count >= 2 else { return "" }
+        var i = labels.count - 2
+        if i > 0, secondLevel.contains(labels[i]) { i -= 1 }
+        return mailProviders.contains(labels[i]) ? "" : labels[i]
+    }
+
+    /// "Merlion Tribe" is merliontribe.com.
+    private static func matchesDomain(_ line: String, _ domain: String) -> Bool {
+        guard domain.count >= 3 else { return false }
+        let letters = line.lowercased().filter { $0.isLetter || $0.isNumber }
+        return letters == domain || (letters.count >= 4 && domain.count >= 4
+            && (letters.hasPrefix(domain) || domain.hasPrefix(letters)))
+    }
+
+    /// "merliontribe" → "Merliontribe", "ntuc" → "NTUC": a start to correct on the review screen.
+    private static func companyFromDomain(_ domain: String) -> String {
+        if domain.count <= 4 { return domain.uppercased() }
+        return domain.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+    }
+
+    /// "www.merliontribe.corm" with ann@merliontribe.com on the same card → ".com".
+    private static func fixMisreadDomain(_ website: String, email: String) -> String {
+        let domain = workDomain(email), mail = mailHost(email)
+        guard !domain.isEmpty, mail.hasPrefix(domain + "."),
+              let host = URLComponents(string: website)?.host else { return website }
+        let bare = host.lowercased().hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let labels = bare.lowercased().split(separator: ".").map(String.init)
+        guard let tld = labels.last, !knownTLDs.contains(tld), labels.first == domain else { return website }
+        return website.replacingOccurrences(of: bare, with: mail)
     }
 
     /// Find the human's name in the OCR lines: an honorific pattern first

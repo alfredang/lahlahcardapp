@@ -6,6 +6,7 @@ import SwiftUI
 /// and what's said fills it in (contact, priority, tags, date).
 struct PlannerView: View {
     @Environment(AccountStore.self) private var account
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(PlannerStore.self) private var planner
     @Environment(VoiceLaunch.self) private var voiceLaunch
 
@@ -51,6 +52,11 @@ struct PlannerView: View {
                 AppointmentEditSheet(appointment: editor.appointment, listen: editor.listen)
             }
             .task { await planner.reload(token: account.token) }
+            // Back in the app: changes made on the web or another phone.
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active, Date().timeIntervalSince(planner.lastReload) > 30 else { return }
+                Task { await planner.reload(token: account.token) }
+            }
             .refreshable { await planner.reload(token: account.token) }
             .onAppear { handleVoiceLaunch() }
             .onChange(of: voiceLaunch.request) { _, _ in handleVoiceLaunch() }

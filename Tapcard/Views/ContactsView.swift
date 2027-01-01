@@ -24,6 +24,7 @@ struct ContactsView: View {
     /// A screenshot taken in the last few minutes, offered at the top.
     @State private var freshScreenshotID: String?
     @Environment(\.scenePhase) private var scenePhase
+    @State private var lastReload = Date.distantPast
 
     /// What the edit form opens with: a contact, and the record it matched
     /// when a QR capture is someone already saved.
@@ -130,7 +131,13 @@ struct ContactsView: View {
                 Task { await reload() }
             }
             .onAppear { checkFreshScreenshot() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { checkFreshScreenshot() } }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                checkFreshScreenshot()
+                // Back in the app with Contacts already open: people added or
+                // edited on the web or another phone since then.
+                if Date().timeIntervalSince(lastReload) > 30 { Task { await reload() } }
+            }
             // Every visit, not just the first: a card scanned from the Cards
             // tab lands here too.
             .onAppear { Task { await reload() } }
@@ -330,6 +337,7 @@ struct ContactsView: View {
 
     private func reload() async {
         guard let token = account.token else { return }
+        lastReload = Date()
         isLoading = true
         async let c = try? TapcardAPI.fetchContacts(token: token)
         async let l = try? TapcardAPI.fetchLeads(token: token)

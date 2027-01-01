@@ -81,6 +81,10 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
   leads = Lead rows, not LEAD_SUBMIT events; `labels` names the event types. Same source as the
   web page (`src/lib/analytics-summary.ts` in the backend).
 - **Settings gear** on every tab: `.settingsGear()` (Components/SettingsGear.swift).
+- **Card parser** (1.9.4): `ContactParser` and Android `util/CardParser.kt` are twins; change the word lists and
+  rules in both, with a test in `Tests/CardCompanyTests.swift` / `CardParserCompanyTest.kt`.
+- **Publishing is not creating** (2 Jan 2027): `/api/mobile/onboard` with a bearer token returns the account's
+  existing card when every field sent matches it, and creates one only for new details.
 - **No duplicate contacts** (1.7.0): every capture goes through `ContactMatcher.draft`
   (email > phone > full name; saved contacts beat leads) and `Contact.merged(with:)`
   (new values win, replaced ones go to the notes). The backend does not de-duplicate.
