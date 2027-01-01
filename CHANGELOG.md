@@ -3,6 +3,18 @@
 All notable changes to LahLah Card (iOS, called Tapcard before 1.9.0) are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.9.6] — 2027-01-02 · build 32
+
+### What's new
+- LahLah Card now starts in the light theme. A theme you chose in Settings stays as you set it
+- Screens stay tidy when your iPhone is set to very large text
+- Your app version is shown in Settings
+- When a new version is out, the app asks you to update before you continue
+
+### Changed
+- `UpdateChecker`: App Store lookup on launch and return; held while a signed-out person is partway through a card. Twin of Android `UpdateGate`.
+- Dynamic Type capped at `xxxLarge`.
+
 ## [1.9.5] — 2027-01-02 · build 31
 
 ### What's new

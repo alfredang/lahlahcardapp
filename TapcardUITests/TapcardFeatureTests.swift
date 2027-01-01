@@ -62,6 +62,7 @@ final class TapcardFeatureTests: XCTestCase {
         capture(app, name: "Appearance settings light")
         app.buttons["System"].firstMatch.tap()
         XCTAssertTrue(app.buttons["System"].firstMatch.isSelected)
+        app.buttons["Light"].firstMatch.tap() // leave the default for the next run
     }
     @MainActor
     func testScanAsksWhoseCardAndOffersContacts() {

@@ -16,6 +16,9 @@ final class UpdateChecker {
     private static let appStoreURL = URL(string: "https://apps.apple.com/app/id6780261599")!
 
     private(set) var release: Release?
+    /// Set while a signed-out person is partway through a card, which the update
+    /// screen would throw away.
+    var isHeld = false
     private let installed: String
     private let system: String
 
@@ -36,7 +39,7 @@ final class UpdateChecker {
         #endif
     }
 
-    var isRequired: Bool { release != nil }
+    var isRequired: Bool { release != nil && !isHeld }
     var storeURL: URL { release?.trackViewUrl ?? Self.appStoreURL }
 
     /// True when `release` is newer than what's installed and this iPhone can run it.

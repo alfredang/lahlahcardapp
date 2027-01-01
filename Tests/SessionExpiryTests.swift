@@ -118,11 +118,12 @@ final class SessionExpiryTests: XCTestCase {
         store.signOut()
     }
 
-    func testAppearanceDefaultsToSystem() {
+    func testAppearanceStartsOnLight() {
         XCTAssertNil(AppAppearance.system.colorScheme)
         XCTAssertEqual(AppAppearance.light.colorScheme, .light)
         XCTAssertEqual(AppAppearance.dark.colorScheme, .dark)
-        XCTAssertEqual(AppAppearance(rawValue: "") ?? .system, .system)
+        XCTAssertEqual(AppAppearance.standard, .light)
+        XCTAssertEqual(AppAppearance(rawValue: "system"), .system, "A saved System choice must still be read")
         // The welcome screen is light by default; a chosen Dark still wins.
         XCTAssertEqual(AppAppearance.system.shown(signedOut: true), .light)
         XCTAssertEqual(AppAppearance.dark.shown(signedOut: true), .dark)

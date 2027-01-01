@@ -122,7 +122,7 @@ the top of the list ("You just took a screenshot — Add").
   (`ASWebAuthenticationSession`, callback `tapcard://linkedin`) and puts the photo on your
   card. Shown only when the server has LinkedIn sign-in configured.
 - **Stay signed in** — every launch, 3, 7 (default) or 30 days; Face ID unlocks when it lapses.
-- **Appearance** — System, Light or Dark. The welcome and sign-in screens are light unless you pick Dark.
+- **Appearance** — Light (the default), Dark or System. The welcome and sign-in screens are light unless you pick Dark.
 
 ---
 

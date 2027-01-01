@@ -144,6 +144,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
 
     static let storageKey = "tapcard.appearance"
+    /// What anyone who never chose sees.
+    static let standard = AppAppearance.light
 
     var id: Self { self }
 

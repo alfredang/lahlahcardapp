@@ -15,6 +15,7 @@ struct RootView: View {
     @State private var offerFaceID = false
     @State private var faceIDError: String?
     @Environment(VoiceLaunch.self) private var voiceLaunch
+    @Environment(UpdateChecker.self) private var updates
 
     var body: some View {
         ZStack {
@@ -81,6 +82,7 @@ struct RootView: View {
         }
         }
         .environment(\.startScan, StartScanAction { scan = $0 })
+        .onChange(of: scan != nil && !account.isSignedIn) { _, unfinished in updates.isHeld = unfinished }
         .signInGate(gate)
         .fullScreenCover(item: $scan, onDismiss: scanClosed) { kind in
             switch kind {

@@ -62,8 +62,8 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
   `AccountStore.expireSession` returns to sign-in with a notice. Save contacts through
   `AccountStore.saveContact`, which keeps the contact as `pendingContact` when that happens.
   `refreshSession` renews the token on launch (`POST /api/mobile/token/refresh`).
-- **Appearance** (19 Nov 2026): System / Light / Dark in Settings, default System
-  (`AppAppearance`, `@AppStorage`). This replaces the earlier light-only rule. `Theme`
+- **Appearance** (19 Nov 2026): System / Light / Dark in Settings, default Light since 1 Jan 2027
+  (`AppAppearance.standard`, `@AppStorage`); a saved System or Dark is kept. This replaces the earlier light-only rule. `Theme`
   colours are dynamic (`Color(light:dark:)`); card designs use `Theme.Light` and fixed hex
   so they never change with the app. Don't use `preferredColorScheme` below the root.
   Signed-out screens (welcome, sign-in) are light under System; only a chosen Dark makes them

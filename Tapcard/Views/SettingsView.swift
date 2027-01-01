@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var biometricError: String?
     @State private var changingBiometrics = false
     @State private var preferenceError: String?
-    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .light
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .standard
     @AppStorage(PhoneContacts.enabledKey) private var saveToPhoneContacts = true
     @State private var phoneContactsDenied = PhoneContacts.isDenied
     @State private var addingAll = false
