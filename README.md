@@ -123,6 +123,8 @@ the top of the list ("You just took a screenshot — Add").
   card. Shown only when the server has LinkedIn sign-in configured.
 - **Stay signed in** — every launch, 3, 7 (default) or 30 days; Face ID unlocks when it lapses.
 - **Appearance** — Light (the default), Dark or System. The welcome and sign-in screens are light unless you pick Dark.
+- **Large text** — screens stay tidy with very large iPhone text sizes.
+- **Always up to date** — from 1.9.6, the app asks for the latest App Store version before it continues; Settings shows the version you have.
 
 ---
 
