@@ -202,6 +202,15 @@ final class TapcardFeatureTests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue with Google"].waitForExistence(timeout:10))
         capture(app, name: "Google login")
     }
+    /// Scrolls about a quarter of the screen with no fling. A full swipe can jump
+    /// past the row wanted, back and forth, until the test gives up.
+    @MainActor
+    private func nudge(_ app: XCUIApplication, up: Bool) {
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        (up ? low : high).press(forDuration: 0.05, thenDragTo: up ? high : low,
+                                withVelocity: .default, thenHoldForDuration: 0.2)
+    }
     @MainActor
     func testDesignGalleryAndProfilePhotoPicker() {
         let app = XCUIApplication()
@@ -231,15 +240,15 @@ final class TapcardFeatureTests: XCTestCase {
         let designs = ["Executive Lines, Corporate design", "Orbit, Modern design", "Editorial, Minimalist design", "Blueprint, Dark design", "Confetti, Creative design", "Gold Frame, Luxury design", "Ocean Waves, Ocean design", "Alpine, Forest design", "Golden Hour, Sunset design", "Petal Rings, Rose design", "Prism, Indigo design", "Flow, Teal design", "Sunburst, Amber design", "Velocity, Crimson design", "Soft Bloom, Lavender design", "Constellation, Midnight design", "Cloudscape, Sky design", "Dot Studio, Mint design", "Ribbon, Peach design", "Facet, Graphite design"]
         for name in designs {
             let button = app.buttons[name]
-            for _ in 0..<14 {
+            for _ in 0..<30 {
                 if button.exists && button.isHittable {
                     let top = app.navigationBars.firstMatch.frame.maxY
-                    if button.frame.maxY > app.frame.maxY - 60 { app.swipeUp() }
-                    else if button.frame.minY < top + 20 { app.swipeDown() }
+                    if button.frame.maxY > app.frame.maxY - 60 { nudge(app, up: true) }
+                    else if button.frame.minY < top + 20 { nudge(app, up: false) }
                     else { break }
                 } else if button.exists && button.frame.maxY < app.frame.midY {
-                    app.swipeDown()  // a swipe overshot: it's above the screen
-                } else { app.swipeUp() }
+                    nudge(app, up: false)  // a swipe overshot: it's above the screen
+                } else { nudge(app, up: true) }
             }
             guard button.isHittable else { XCTFail("Design unavailable: " + name); return }
             button.tap()
