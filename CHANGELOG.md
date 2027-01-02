@@ -13,7 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com).
 
 ### Changed
 - `UpdateChecker`: App Store lookup on launch and return; held while a signed-out person is partway through a card. Twin of Android `UpdateGate`.
-- Dynamic Type capped at `xxxLarge`.
+- Dynamic Type capped at `xxxLarge`, sheets included (`TextSizeCap`, on the window scene).
 
 ## [1.9.5] — 2027-01-02 · build 31
 

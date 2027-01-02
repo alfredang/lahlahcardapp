@@ -68,6 +68,11 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
   so they never change with the app. Don't use `preferredColorScheme` below the root.
   Signed-out screens (welcome, sign-in) are light under System; only a chosen Dark makes them
   dark (`AppAppearance.shown(signedOut:)`, user rule 26 Dec 2026; Android `Appearance.shown`).
+- **Forced update** (1.9.6, user rule 2 Jan 2027): `UpdateChecker` asks the App Store (iTunes lookup) on launch and return, and
+  `UpdateRequiredView` covers the app until it is updated; held while a signed-out person is partway through a card. Versions
+  before 1.9.6 have no check. `TAPCARD_DEMO_UPDATE=1` shows the screen in a debug build. Android twin: `util/UpdateGate.kt`.
+- **Large text** (1.9.6): Dynamic Type is capped at `xxxLarge` by `TextSizeCap` in `TapcardApp` (on the window scene: `.dynamicTypeSize` alone stops at sheets). Check new screens at that size, on the smallest phone.
+  Settings always shows the version (`settings.version`).
 - **Welcome hero**: `Components/HeroBanner.swift` (drawn sample business cards, LahLah family
   style). Android twin: `ui/HeroBanner.kt`; keep the text and layout the same.
 - **Card photos** (1.7.0): a scanned contact's card photo is stored with the account
