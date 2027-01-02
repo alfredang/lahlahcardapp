@@ -3,6 +3,21 @@
 All notable changes to LahLah Card (iOS, called Tapcard before 1.9.0) are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.9.5] — 2027-01-02 · build 31
+
+### What's new
+- Start straight away: scan your business card or type your details, and sign in only when you save
+- Simpler sign-in: Google, Apple, a code by email, or a passkey. No password to remember
+- A new look from the welcome screen to your finished card
+- Let AI write your short bio, and add your photo, banner and design right after scanning
+- Keep a card you are given in one tap: the camera is on your home screen
+- Open the app with Face ID, offered once you have a card
+
+### Changed
+- `SignInGate` asks for sign-in at save; an unfinished card is kept in `CardDraft`. `AuthView` is now the `SignInView` sheet.
+- The password field appears only when the server answers `code_unavailable` (it can't email a code).
+- Passkeys: associated domain `webcredentials:lahlahcard.tertiaryinfotech.com`, App Store profile v5.
+
 ## [1.9.4] — 2027-01-02 · build 30
 
 ### What's new

@@ -28,6 +28,7 @@ struct ContactScanFlowView: View {
 
     @State private var stage: Stage = .scanning
     @State private var keptSeparate = false
+    @State private var gate = SignInGate()
 
     struct Review: Equatable {
         var contact: Contact
@@ -44,6 +45,11 @@ struct ContactScanFlowView: View {
     }
 
     var body: some View {
+        content.signInGate(gate)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch stage {
         case .scanning:
             if case .screenshot(let image) = source {
@@ -148,6 +154,10 @@ struct ContactScanFlowView: View {
     }
 
     private func save(_ contact: Contact, review: Review) async throws {
+        // Scanned before signing in: ask now, and the form stays as it is if they don't.
+        guard await gate.signIn(for: .saveContact, account) else {
+            throw APIError.server("Sign in to save this contact.")
+        }
         let photo = photo(for: contact, review: review)
         do {
             var saved = try await account.saveContact(contact)

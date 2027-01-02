@@ -1,94 +1,103 @@
 import SwiftUI
 
-/// First-run landing: the LahLah hero banner (a personal business card),
-/// feature rows, and an ember "Create free card" CTA. Light by default,
-/// see `AppAppearance.shown(signedOut:)`.
+/// The first screen. People use the app straight away: scan their card or
+/// type it in, see it finished, and sign in only when they save. Light by
+/// default, see `AppAppearance.shown(signedOut:)`.
 struct WelcomeView: View {
     @Environment(AccountStore.self) private var account
-    @State private var authMode: AuthView.Mode?
+    /// Starts making a card or saving someone else's (RootView runs it, so it
+    /// carries on when signing in replaces this screen).
+    let start: (ScanKind) -> Void
+    let signIn: () -> Void
+
+    @State private var hasDraft = false
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Centred; scrolls only when it has to (small iPhones, large text).
-                GeometryReader { geo in
-                    ScrollView {
-                        content.frame(maxWidth: .infinity, minHeight: geo.size.height)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollIndicators(.hidden)
-                }
-
-                if let notice = account.sessionNotice {
-                    Label(notice, systemImage: "lock.rotation")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(Theme.foreground)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.ember.opacity(0.16),
-                                    in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-                        .padding(.horizontal, 24)
-                        .padding(.top, 12)
-                }
-
-                VStack(spacing: 12) {
-                    Button("Create free card") { authMode = .signUp }
-                        .buttonStyle(EmberButtonStyle())
-
-                    Button("Log in") { authMode = .logIn }
-                        .buttonStyle(OutlineButtonStyle())
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 12)
-            }
-            .padding(.bottom, 16)
-            // iPad: a readable column, not edge to edge.
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
-            .tapcardBackground()
-            .navigationDestination(item: $authMode) { mode in
-                AuthView(mode: mode)
-            }
-            .onAppear {
-                // Screenshot hook — no effect in a normal launch.
-                if authMode == nil, let demo = DemoSupport.startInAuth { authMode = demo }
-            }
-        }
-    }
-
-    private var content: some View {
-        VStack(spacing: 16) {
-            Wordmark(text: "LahLah Card",
-                         font: .system(.title2, design: .rounded, weight: .bold))
-                .accessibilityAddTraits(.isHeader)
-
+        VStack(spacing: 0) {
             HeroBanner()
+                .overlay(alignment: .top) { topBar }
+                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 36, bottomTrailingRadius: 36,
+                                                  style: .continuous))
+                .ignoresSafeArea(edges: .top)
+                .frame(minHeight: 180)
 
-            VStack(alignment: .leading, spacing: 12) {
-                featureRow("camera.viewfinder", "Scan paper cards with on-device OCR")
-                featureRow("qrcode", "Share your card by QR code in seconds")
-                featureRow("person.2.fill", "Keep leads and contacts in one place")
-                featureRow("chart.bar.fill", "See views, taps and leads for your card")
+            VStack(spacing: 20) {
+                if let notice = account.sessionNotice { noticeRow(notice) }
+                pitch
+                actions
             }
-            .padding(.vertical, 18)
-            .padding(.horizontal, 16)
-            .surfaceCard()
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .padding(.bottom, 12)
+            .readableWidth(520)
+            .layoutPriority(1)
         }
-        // Inside the scroll view, so it doesn't clip the shadows.
-        .padding(.horizontal, 24)
-        .padding(.vertical, 8)
+        .background(Theme.background.ignoresSafeArea())
+        .onAppear { hasDraft = CardDraft.load() != nil }
     }
 
-    private func featureRow(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Theme.primary)
-                .frame(width: 28)
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(Theme.foreground)
-            Spacer(minLength: 0)
+    private var topBar: some View {
+        HStack {
+            Text("LahLah Card")
+                .font(.system(.headline, design: .rounded, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Sign in", action: signIn)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
+                .background(.black.opacity(0.18), in: Capsule())
+                .contentShape(Rectangle())
         }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 24)
+        .safeAreaPadding(.top)
+        .padding(.top, 8)
+    }
+
+    private var pitch: some View {
+        VStack(spacing: 8) {
+            Text("Your business card,\nnow digital.")
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .foregroundStyle(Theme.foreground)
+            Text("Point your camera at your card. We do the rest. It's free.")
+                .font(.body)
+                .foregroundStyle(Theme.mutedForeground)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .minimumScaleFactor(0.8)
+    }
+
+    private var actions: some View {
+        VStack(spacing: 12) {
+            Button { start(hasDraft ? .draft : .own) } label: {
+                Label(hasDraft ? "Continue my card" : "Scan my business card",
+                      systemImage: hasDraft ? "person.crop.rectangle" : "camera.viewfinder")
+            }
+            .buttonStyle(EmberButtonStyle())
+
+            Button { start(.typed) } label: {
+                Label("Type my details", systemImage: "keyboard")
+            }
+            .buttonStyle(OutlineButtonStyle())
+
+            Button { start(.contact) } label: {
+                Label("Save a card someone gave me", systemImage: "person.crop.circle.badge.plus")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .foregroundStyle(Theme.primary)
+        }
+    }
+
+    private func noticeRow(_ notice: String) -> some View {
+        Label(notice, systemImage: "lock.rotation")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Theme.foreground)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.ember.opacity(0.16),
+                        in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
     }
 }

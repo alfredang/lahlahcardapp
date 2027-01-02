@@ -11,7 +11,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>com.tertiaryinfotech.tapcard</key>
-		<string>Tapcard App Store v4</string>
+		<string>Tapcard App Store v5</string>
 	</dict>
 	<key>signingCertificate</key>
 	<string>D80A742FBC9E624C70CD20DB3CBC9713F27EEB3E</string>

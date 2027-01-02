@@ -13,6 +13,7 @@ struct EditCardView: View {
     private let original: BusinessCard
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var bio = BioWriter()
     @FocusState private var focusedField: CardField?
 
     init(saved: SavedCard) {
@@ -57,7 +58,9 @@ struct EditCardView: View {
                     Text("Edit directly on the card; more fields below.")
                 }
 
-                CardFormFields(card: $card, focus: $focusedField)
+                CardFormFields(card: $card, focus: $focusedField, isWritingBio: bio.isWriting) {
+                    Task { await bio.write(into: $card, account: account) }
+                }
 
                 Section {
                     Button {
@@ -78,6 +81,7 @@ struct EditCardView: View {
         }
         .emberList()
         .scrollDismissesKeyboard(.interactively)
+        .bioWriterAlert(bio)
         .navigationTitle("Edit card")
         .navigationBarTitleDisplayMode(.inline)
     }

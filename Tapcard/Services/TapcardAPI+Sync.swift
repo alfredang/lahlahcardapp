@@ -1,6 +1,6 @@
 import Foundation
 
-/// Signed-in identity returned by login / register / OTP verify.
+/// Signed-in identity returned by every sign-in.
 struct AuthResult: Sendable {
     let token: String
     let name: String?
@@ -8,23 +8,24 @@ struct AuthResult: Sendable {
 }
 
 /// Token-authenticated endpoints — the iOS twin of the Android `TapcardApi`:
-/// mobile auth (login/register/OTP → bearer token) plus two-way sync of
+/// mobile auth (email code, Google, Apple, passkey → bearer token) plus two-way sync of
 /// contacts, leads, tasks, appointments and the analytics summary.
 extension TapcardAPI {
 
     // ─── HTTP core ──────────────────────────────────────────────────────────
 
-    private static func request(
+    static func request(
         _ method: String,
         _ path: String,
         token: String? = nil,
-        body: [String: Any]? = nil
+        body: [String: Any]? = nil,
+        timeout: TimeInterval = 20
     ) async throws -> Data {
         let url = Constants.apiBaseURL.appendingPathComponent(path)
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeout
         if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -38,6 +39,7 @@ extension TapcardAPI {
             // A rejected token, not a wrong password: login sends no token.
             if http.statusCode == 401, let token { throw sessionExpired(token) }
             if let err = try? JSONDecoder().decode(WireError.self, from: data), let msg = err.error {
+                if err.code == "code_unavailable" { throw APIError.codeUnavailable(msg) }
                 throw APIError.server(msg)
             }
             throw APIError.server("Server error (\(http.statusCode))")
@@ -51,7 +53,7 @@ extension TapcardAPI {
         try await request(method, path, token: token, body: body)
     }
 
-    private struct WireError: Codable { let error: String? }
+    private struct WireError: Codable { let error: String?; let code: String? }
 
     private static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         do { return try JSONDecoder().decode(type, from: data) }
@@ -64,22 +66,16 @@ extension TapcardAPI {
     private struct AuthWire: Codable { let token: String?; let user: AuthUser? }
     private struct OtpRequestWire: Codable { let ok: Bool?; let isNewAccount: Bool? }
 
-    private static func authResult(from data: Data) throws -> AuthResult {
+    static func authResult(from data: Data) throws -> AuthResult {
         let wire = try decode(AuthWire.self, from: data)
         guard let token = wire.token else { throw APIError.server("No token returned") }
         return AuthResult(token: token, name: wire.user?.name, email: wire.user?.email)
     }
 
+    /// Backup only, when a code can't be emailed (`APIError.codeUnavailable`).
     static func login(email: String, password: String) async throws -> AuthResult {
-        let data = try await request("POST", "/api/mobile/login",
-                                     body: ["email": email.trimmed, "password": password])
-        return try authResult(from: data)
-    }
-
-    static func register(name: String, email: String, password: String) async throws -> AuthResult {
-        let data = try await request("POST", "/api/mobile/register",
-                                     body: ["name": name.trimmed, "email": email.trimmed, "password": password])
-        return try authResult(from: data)
+        try authResult(from: try await request("POST", "/api/mobile/login",
+                                               body: ["email": email.trimmed, "password": password]))
     }
 
     /// Requests a 6-digit code by email. Returns whether this email is new.
@@ -121,6 +117,21 @@ extension TapcardAPI {
     static func refreshToken(token: String) async throws -> AuthResult {
         let data = try await request("POST", "/api/mobile/token/refresh", token: token)
         return try authResult(from: data)
+    }
+
+    private struct AIWire: Codable { let text: String? }
+
+    /// Drafts a short bio from the card's name, job title and company, with the
+    /// backend's AI (the same one Android and the website use).
+    static func writeBio(token: String, for card: BusinessCard) async throws -> String {
+        var body: [String: Any] = ["action": "bio", "fullName": card.fullName.trimmed]
+        if !card.jobTitle.trimmed.isEmpty { body["jobTitle"] = card.jobTitle.trimmed }
+        if !card.company.trimmed.isEmpty { body["company"] = card.company.trimmed }
+        let data = try await request("POST", "/api/mobile/ai", token: token, body: body, timeout: 60)
+        guard let text = try decode(AIWire.self, from: data).text?.trimmed, !text.isEmpty else {
+            throw APIError.server("The AI didn't return any text. Try again.")
+        }
+        return String(text.prefix(1000))
     }
 
     /// Permanently deletes the signed-in account (token proves ownership).

@@ -102,7 +102,7 @@ struct CardPreviewView: View {
     }
 
     init(editing: Binding<BusinessCard>, ctaTitle: String,
-         onCTA: @escaping () -> Void) {
+         onCTA: (() -> Void)? = nil) {
         stored = editing.wrappedValue
         self.editing = editing
         self.ctaTitle = ctaTitle
@@ -728,6 +728,11 @@ struct ThemeSwatchGrid: View {
 struct CardFormFields: View {
     @Binding var card: BusinessCard
     var focus: FocusState<CardField?>.Binding
+    let isWritingBio: Bool
+    let writeBio: () -> Void
+
+    /// Scroll target for the design section.
+    static let designID = "cardFormDesign"
 
     var body: some View {
         Section("Identity") {
@@ -758,6 +763,7 @@ struct CardFormFields: View {
 
         Section("Choose a design · 20 templates") {
             ThemeSwatchGrid(selection: $card.theme, customBanner: $card.coverBanner)
+                .id(Self.designID)
         }
     }
 
@@ -787,11 +793,14 @@ struct CardFormFields: View {
                     .accessibilityLabel("Clear bio")
                 }
             }
-            if !card.bio.isEmpty {
-                Text("\(card.bio.count)/1000")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack {
+                AIWriteButton(isWriting: isWritingBio, action: writeBio)
+                Spacer()
+                if !card.bio.isEmpty {
+                    Text("\(card.bio.count)/1000")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
         }
         .id(CardField.bio)

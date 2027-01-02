@@ -16,8 +16,6 @@ final class ScanViewModel {
 
     struct OnboardResult: Equatable {
         let card: PublishedCard
-        let isNewAccount: Bool
-        let password: String?
     }
 
     var stage: Stage = .idle
@@ -33,8 +31,7 @@ final class ScanViewModel {
             card = DemoSupport.demoCard
             stage = .done(OnboardResult(
                 card: PublishedCard(id: "demo", slug: "jordan-avery",
-                                    url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery"),
-                isNewAccount: true, password: "k3y9p2m7"))
+                                    url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery")))
         } else if DemoSupport.startInReview {
             card = DemoSupport.demoCard
             stage = .review
@@ -88,36 +85,61 @@ final class ScanViewModel {
         stage = .review
     }
 
-    /// Publish the card + set up the account on the backend.
+    /// Carry on with a card that wasn't saved yet.
+    func resumeDraft() {
+        card = CardDraft.load() ?? BusinessCard()
+        stage = .review
+    }
+
+    /// Publish the card to the signed-in account.
     func submit(into account: AccountStore) async {
-        guard card.isValid else {
-            errorMessage = "A name and a valid email are required."
-            return
-        }
-        stage = .submitting
-        errorMessage = nil
+        guard ready() else { return }
         if DemoSupport.fakeSubmit {
-            let demo = OnboardResponse(
-                ok: true, isNewAccount: true, email: card.email.lowercased(),
-                password: "k3y9p2m7",
-                card: PublishedCard(id: "demo", slug: "jordan-avery",
-                                    url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery"))
-            account.record(demo, card: card)
-            stage = .done(OnboardResult(card: demo.card, isNewAccount: true, password: demo.password))
+            finish(PublishedCard(id: "demo", slug: "jordan-avery",
+                                 url: "https://lahlahcard.tertiaryinfotech.com/c/jordan-avery"))
             return
         }
         do {
-            let response = try await TapcardAPI.onboard(card, token: account.token)
+            guard let token = account.token else { throw APIError.sessionExpired }
+            let response = try await TapcardAPI.onboard(card, token: token)
             account.record(response, card: card)
-            stage = .done(OnboardResult(
-                card: response.card,
-                isNewAccount: response.isNewAccount,
-                password: response.password
-            ))
-        } catch {
-            errorMessage = error.localizedDescription
-            stage = .review
+            finish(response.card)
+        } catch { fail(error.localizedDescription) }
+    }
+
+    /// Put these details on a card the account already has. Fields left empty
+    /// here keep what that card has.
+    func update(_ saved: SavedCard, in account: AccountStore) async {
+        guard ready() else { return }
+        let original = saved.details ?? BusinessCard()
+        let updated = original.applying(card, editedFrom: BusinessCard())
+        if let error = await account.saveCard(saved.id, details: updated, editedFrom: original) {
+            fail(error)
+        } else {
+            card = updated
+            finish(PublishedCard(id: saved.id, slug: saved.slug, url: saved.url))
         }
+    }
+
+    private func ready() -> Bool {
+        guard card.isValid else {
+            fail(card.fullName.trimmed.isEmpty ? "Add your name first."
+                                               : "Add an email address to your card, so people can reach you.")
+            return false
+        }
+        errorMessage = nil
+        stage = .submitting
+        return true
+    }
+
+    private func finish(_ published: PublishedCard) {
+        CardDraft.clear()
+        stage = .done(OnboardResult(card: published))
+    }
+
+    private func fail(_ message: String) {
+        errorMessage = message
+        stage = .review
     }
 
     func reset() {

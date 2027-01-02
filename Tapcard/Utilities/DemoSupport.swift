@@ -29,15 +29,9 @@ enum DemoSupport {
         ProcessInfo.processInfo.environment["TAPCARD_DEMO_FAKE_SUBMIT"] == "1"
     }
 
-    /// Opens straight into the log-in / sign-up form, skipping the welcome
-    /// screen — used to capture the auth screen (incl. social sign-on).
-    /// Set to "logIn" or "signUp".
-    static var startInAuth: AuthView.Mode? {
-        switch ProcessInfo.processInfo.environment["TAPCARD_DEMO_AUTH"] {
-        case "logIn": .logIn
-        case "signUp": .signUp
-        default: nil
-        }
+    /// Opens the sign-in sheet over the welcome screen.
+    static var startInAuth: Bool {
+        ProcessInfo.processInfo.environment["TAPCARD_DEMO_AUTH"] != nil
     }
 
     /// The camera "takes" a sample page instead of opening (the simulator has

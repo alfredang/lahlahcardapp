@@ -138,6 +138,17 @@ final class AccountStore {
         }
     }
 
+    fileprivate static let faceIDOfferedKey = "tapcard.faceIDOffered"
+
+    /// True once per sign-in, when Face ID could open the app next time.
+    func shouldOfferFaceID() -> Bool {
+        guard isSignedIn, !biometricEnabled, !DemoSupport.seedCards, DemoSupport.testToken == nil,
+              BiometricAuthService.isAvailable,
+              !UserDefaults.standard.bool(forKey: Self.faceIDOfferedKey) else { return false }
+        UserDefaults.standard.set(true, forKey: Self.faceIDOfferedKey)
+        return true
+    }
+
     func setSessionDuration(_ duration: SessionDuration) {
         sessionDuration = duration
         duration.save()
@@ -240,7 +251,7 @@ final class AccountStore {
         }
     }
 
-    /// Store a successful login / register / OTP-verify session.
+    /// Store a successful sign-in, whichever way it was done.
     func startSession(_ result: AuthResult) {
         cardsGeneration += 1
         KeychainStore.delete("biometricToken")
@@ -475,17 +486,25 @@ final class AccountStore {
         return await PhoneContacts.saveAll(contacts, countryCode: preferences.countryCode, everyone: everyone)
     }
 
+    /// The first card the account has on the server, or nil (none, or offline).
+    func firstServerCard() async -> SavedCard? {
+        guard let token, let server = try? await TapcardAPI.fetchCards(token: token) else { return nil }
+        return server.first.map(Self.saved)
+    }
+
+    private static func saved(_ c: TapcardAPI.ServerCard) -> SavedCard {
+        SavedCard(id: c.id, fullName: c.fullName, company: c.company ?? "",
+                  slug: c.slug ?? "", url: c.publicURL, createdAt: Date(),
+                  details: c.asBusinessCard)
+    }
+
     func refreshServerCards() async {
         guard let token else { return }
         cardsGeneration += 1
         let generation = cardsGeneration
         guard let server = try? await TapcardAPI.fetchCards(token: token) else { return }
         guard generation == cardsGeneration, self.token == token else { return } // superseded mid-flight
-        let mapped = server.map { c in
-            SavedCard(id: c.id, fullName: c.fullName, company: c.company ?? "",
-                      slug: c.slug ?? "", url: c.publicURL, createdAt: Date(),
-                      details: c.asBusinessCard)
-        }
+        let mapped = server.map(Self.saved)
         // Server is the source of truth when signed in. Keep only cards that were
         // never published (no slug). A published card the account doesn't list was
         // deleted, or belongs to another account used on this phone earlier.
@@ -518,17 +537,6 @@ final class AccountStore {
 
     func record(_ response: OnboardResponse, card: BusinessCard) {
         cardsGeneration += 1   // invalidate any in-flight refresh
-        // Signed in, the card joined this account — the email on the card
-        // isn't the account's, so keep the session's identity.
-        if token == nil {
-            email = response.email
-            UserDefaults.standard.set(response.email, forKey: emailKey)
-            KeychainStore.set(response.email, for: "email")
-            if let pw = response.password {
-                KeychainStore.set(pw, for: "password")
-            }
-        }
-
         let saved = SavedCard(
             id: response.card.id,
             fullName: card.fullName.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -581,6 +589,8 @@ final class AccountStore {
         token = nil
         userName = nil
         cards = []
+        CardDraft.clear()
+        UserDefaults.standard.removeObject(forKey: Self.faceIDOfferedKey)
         preferences = UserPreferences()
         UserDefaults.standard.removeObject(forKey: preferencesKey)
         UserDefaults.standard.removeObject(forKey: preferencesDirtyKey)

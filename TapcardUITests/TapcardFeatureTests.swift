@@ -27,7 +27,7 @@ final class TapcardFeatureTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Your session has expired. Please sign in again."]
             .waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["Log in"].exists)
+        XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertFalse(app.staticTexts["Unauthorized"].exists)
         capture(app, name: "Session expired")
     }
@@ -259,7 +259,7 @@ final class TapcardFeatureTests: XCTestCase {
         }
         for _ in 0..<8 where !app.buttons["Settings"].firstMatch.isHittable { app.swipeDown() }
         openSettings(app)
-        XCTAssertTrue(app.switches["Log in with Face ID"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.switches["Open with Face ID"].waitForExistence(timeout:5))
     }
 
     @MainActor

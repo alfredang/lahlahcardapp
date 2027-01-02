@@ -33,10 +33,13 @@ struct SettingsView: View {
             : "Added \(summary.added) and updated \(summary.updated) of your \(people) in your iPhone Contacts."
     }
 
+    @State private var addingPasskey = false
+    @State private var passkeyMessage: String?
+
     private var securityFooter: String {
         let how = account.biometricEnabled
             ? "unlock with \(BiometricAuthService.label)"
-            : "sign in again with an email code, Apple, Google or your password"
+            : "sign in again with Google, Apple, an email code or a passkey"
         if account.sessionDuration == .always {
             return "Each time you open LahLah Card, or come back after a minute away, you \(how)."
         }
@@ -152,7 +155,7 @@ struct SettingsView: View {
                                     changingBiometrics = false
                                 }
                             })) {
-                            Label("Log in with \(BiometricAuthService.label)",
+                            Label("Open with \(BiometricAuthService.label)",
                                   systemImage: BiometricAuthService.label == "Touch ID" ? "touchid" : "faceid")
                         }
                         .disabled(changingBiometrics || (!account.biometricEnabled && !BiometricAuthService.isAvailable))
@@ -164,6 +167,23 @@ struct SettingsView: View {
                             Label("Stay signed in", systemImage: "clock.badge.checkmark")
                         }
                         .pickerStyle(.menu)
+                        Button {
+                            guard let token = account.token else { return }
+                            addingPasskey = true
+                            Task {
+                                do {
+                                    if try await PasskeyService.add(token: token) { passkeyMessage = "Passkey added. Use it to sign in here and on the web." }
+                                } catch { passkeyMessage = error.localizedDescription }
+                                addingPasskey = false
+                            }
+                        } label: {
+                            HStack {
+                                Label("Add a passkey", systemImage: "person.badge.key")
+                                Spacer()
+                                if addingPasskey { ProgressView() }
+                            }
+                        }
+                        .disabled(addingPasskey)
                     } header: { Text("Security") }
                     footer: { Text(securityFooter) }
                 }
@@ -256,6 +276,10 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
         }
         .emberList()
+        .alert("Passkey", isPresented: Binding(get: { passkeyMessage != nil },
+                                               set: { if !$0 { passkeyMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(passkeyMessage ?? "") }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(

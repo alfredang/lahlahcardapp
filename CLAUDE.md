@@ -35,7 +35,7 @@ Models/       BusinessCard (scanned/edited fields), CardTheme, PublishedCard
 Services/     CardScannerService (VisionKit), OCRService (Vision), ContactParser, PhoneContacts,
               TapcardAPI (backend onboarding), KeychainStore
 ViewModels/   ScanViewModel (scan→review→publish), AccountStore  (@MainActor @Observable)
-Views/        Home, ScanFlow, ReviewCard, CardResult, SavedCardDetail, Settings (gear on
+Views/        Home, SignIn, ScanFlow, ReviewCard, CardResult, SavedCardDetail, Settings (gear on
               Home), About (tab: version + feedback), Contacts,
               Components/ (ShareSheet)
 Utilities/    Constants (backend URL), QRGenerator (+ Color hex)
@@ -80,6 +80,17 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
 - **Analytics** (`GET /api/mobile/analytics`): totals and `last30d` {views, taps, leads, contacts};
   leads = Lead rows, not LEAD_SUBMIT events; `labels` names the event types. Same source as the
   web page (`src/lib/analytics-summary.ts` in the backend).
+- **Use first, sign in to save** (1.9.5, user rule 2 Jan 2027): `WelcomeView` starts a scan or typed card with no
+  account; `.signInGate()` asks for sign-in only at Save (or for AI bio) and then carries on. `CardDraft` keeps an
+  unfinished card. RootView hosts every scan (`\.startScan`), so a scan survives signing in. Android twin: `isGuest` /
+  `AfterSignIn` in `CardViewModel`.
+- **Sign-in order** (user rule, 2 Jan 2027): Face ID, Google, Apple, email code, passkey last. No passwords: the password
+  field shows only when `/api/mobile/otp/request` answers 503 `code_unavailable` (mail down, or the address is in the
+  server's `PASSWORD_ONLY_EMAILS`, which is how store reviewers get in). Passkeys belong to
+  `lahlahcard.tertiaryinfotech.com`; never change that host.
+- **AI bio** ("Write with AI", `BioWriter` → `/api/mobile/ai`) as on Android; AI photo and banner stay (Image Playground).
+- **Rendering a screen without a simulator**: compile the view and `Theme.swift` with `swiftc -target
+  arm64-apple-ios18.0-macabi` and a stub `AccountStore`, then `ImageRenderer` to PNG.
 - **Settings gear** on every tab: `.settingsGear()` (Components/SettingsGear.swift).
 - **Card parser** (1.9.4): `ContactParser` and Android `util/CardParser.kt` are twins; change the word lists and
   rules in both, with a test in `Tests/CardCompanyTests.swift` / `CardParserCompanyTest.kt`.
@@ -163,7 +174,8 @@ Resources/    Assets.xcassets (AppIcon, AccentColor), PrivacyInfo.xcprivacy
   certificate"). Archive with `CODE_SIGNING_ALLOWED=NO`, ad-hoc sign the archived app with its
   real entitlements (application-identifier, team-identifier, applesignin, get-task-allow false),
   set the archive's `ApplicationProperties:Team`, then export with `ExportOptions.plist`
-  (API certificate F898BZM6LL by SHA-1 in `tia-signing.keychain-db`, profile "Tapcard App Store v4").
+  (API certificate F898BZM6LL by SHA-1 in `tia-signing.keychain-db`, profile "Tapcard App Store v5", which adds
+  Associated Domains for passkeys; the ad-hoc entitlements need `com.apple.developer.associated-domains` too).
   Steps: `~/.claude/skills/asc-api-submit/reference/lessons_log.md` (2026-12-16).
 - Pre-flight: bump `CURRENT_PROJECT_VERSION` in `project.yml`, flat 1024 icon (no alpha),
   `ITSAppUsesNonExemptEncryption=false`, `PrivacyInfo.xcprivacy` present, `NSCameraUsageDescription`.

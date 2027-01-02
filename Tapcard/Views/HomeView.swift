@@ -10,9 +10,7 @@ import AuthenticationServices
 /// - **No card yet** — the scan hero and its call to action, as before.
 struct HomeView: View {
     @Environment(AccountStore.self) private var account
-    /// The scan in progress — one cover for both, since SwiftUI presents
-    /// only one of several covers on the same view.
-    @State private var scanning: ScanKind?
+    @Environment(\.startScan) private var startScan
     /// Someone else's details from a screenshot (an email signature).
     @State private var screenshotRequest: ScreenshotRequest?
     /// The camera button asks whose card it is: yours, or someone else's
@@ -44,7 +42,7 @@ struct HomeView: View {
                 if let card = primaryCard {
                     cardPage(for: card)
                 } else {
-                    onboardingList
+                    firstSteps
                 }
             }
             .navigationDestination(item: $editingCard) { card in
@@ -121,19 +119,13 @@ struct HomeView: View {
             }
             .confirmationDialog("Whose business card is this?", isPresented: $askWhoseCard,
                                 titleVisibility: .visible) {
-                Button("Someone else's — save to Contacts") { scanning = .contact }
+                Button("Someone else's — save to Contacts") { startScan(.contact) }
                 Button("Someone else's — photo of an email signature") { screenshotRequest = .camera }
                 Button("Someone else's — from a screenshot") { screenshotRequest = .best }
-                Button("Mine — create a digital card") { scanning = .own }
+                Button("Mine — create a digital card") { startScan(.own) }
                 Button("Cancel", role: .cancel) {}
             }
             .screenshotContactCapture($screenshotRequest) { savedContactName = $0.displayName }
-            .fullScreenCover(item: $scanning) { kind in
-                switch kind {
-                case .own: ScanFlowView()
-                case .contact: ContactScanFlowView { savedContactName = $0.displayName }
-                }
-            }
             .alert("Saved to Contacts", isPresented: Binding(
                 get: { savedContactName != nil }, set: { if !$0 { savedContactName = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -144,9 +136,6 @@ struct HomeView: View {
                 if let card = primaryCard {
                     ShareSheet(items: shareItems(for: card))
                 }
-            }
-            .onAppear {
-                if DemoSupport.startInReview || DemoSupport.startInDone { scanning = .own }
             }
         }
     }
@@ -164,6 +153,10 @@ struct HomeView: View {
                     Group {
                         MyQRPanel(card: card)
                         primaryActions(for: card)
+                        Button { startScan(.contact) } label: {
+                            actionLabel("Scan a card someone gave you", icon: "camera.viewfinder")
+                        }
+                        .buttonStyle(OutlineButtonStyle())
                         if account.cards.count > 1 {
                             otherCards
                         }
@@ -184,19 +177,60 @@ struct HomeView: View {
         }
     }
 
-    /// Before the first card: the scan pitch and an empty state.
-    private var onboardingList: some View {
-        List {
-            hero
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            emptyState
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+    /// Before the first card: the two things the app is for.
+    private var firstSteps: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Let's make your card")
+                        .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                        .foregroundStyle(Theme.foreground)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Two photos and you're set.")
+                        .font(.body)
+                        .foregroundStyle(Theme.mutedForeground)
+                }
+                .padding(.bottom, 8)
+                stepCard(number: 1, title: "Your own card",
+                         text: "Scan your business card. Add a photo, an AI bio and a design, then share it by QR code.") {
+                    Button { startScan(.own) } label: { Label("Scan my business card", systemImage: "camera.viewfinder") }
+                        .buttonStyle(EmberButtonStyle())
+                    Button { startScan(.typed) } label: { Label("Type my details", systemImage: "keyboard") }
+                        .buttonStyle(OutlineButtonStyle())
+                }
+                stepCard(number: 2, title: "Cards you're given",
+                         text: "Take a photo of someone's card. Their details go into your Contacts.") {
+                    Button { startScan(.contact) } label: { Label("Scan their card", systemImage: "person.crop.circle.badge.plus") }
+                        .buttonStyle(OutlineButtonStyle())
+                }
+            }
+            .padding(20)
+            .readableWidth(560)
         }
-        .listStyle(.insetGrouped)
-        .emberList()
+        .background(Theme.background)
+    }
+
+    private func stepCard(number: Int, title: String, text: String,
+                          @ViewBuilder buttons: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                Text("\(number)")
+                    .font(.headline)
+                    .foregroundStyle(Theme.onEmber)
+                    .frame(width: 32, height: 32)
+                    .background(Theme.ember, in: Circle())
+                    .accessibilityHidden(true)
+                Text(title).font(.title3.bold()).foregroundStyle(Theme.foreground)
+            }
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.mutedForeground)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 12) { buttons() }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surfaceCard()
     }
 
     /// The user's own card, rendered exactly as visitors see it.
@@ -326,42 +360,6 @@ struct HomeView: View {
         return items
     }
 
-    // ─── No card yet ────────────────────────────────────────────────────────
-
-    private var hero: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(Theme.banner)
-                VStack(spacing: 12) {
-                    Image(systemName: "person.crop.rectangle.badge.plus")
-                        .font(.system(size: 46, weight: .semibold))
-                    Text("Scan a paper business card")
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                    Text("We'll read it, set up your account, and publish a shareable digital card in seconds.")
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                        .opacity(0.92)
-                }
-                .foregroundStyle(.white)
-                .padding(28)
-            }
-            .frame(minHeight: 240)
-
-            Button {
-                scanning = .own
-            } label: {
-                Label("Scan business card", systemImage: "camera.viewfinder")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.solid)
-        }
-    }
-
     /// Additional cards beyond the one on show — the primary card already
     /// leads the screen, so it isn't repeated here.
     private var otherCards: some View {
@@ -395,21 +393,6 @@ struct HomeView: View {
             }
         }
     }
-
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "rectangle.stack.badge.person.crop")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-            Text("No cards yet")
-                .font(.headline)
-            Text("Scan your first business card to get started.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 8)
-    }
 }
 
 struct SavedCardRow: View {
@@ -442,13 +425,4 @@ struct SavedCardRow: View {
     private var initials: String {
         card.fullName.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()
     }
-}
-
-/// What a paper card is scanned for.
-enum ScanKind: String, Identifiable {
-    /// Your own card — published as your digital card.
-    case own
-    /// Someone else's — saved to Contacts.
-    case contact
-    var id: String { rawValue }
 }

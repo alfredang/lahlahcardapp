@@ -221,9 +221,15 @@ struct ContactsView: View {
                     screenshotSection
                     SwiftUI.Section {
                         emptyState("person.crop.circle.badge.plus", "No contacts yet",
-                                   "Scan someone's business card or QR code, add one from a screenshot of their email signature, or add a contact by hand.")
-                            .frame(minHeight: 260)
+                                   "Take a photo of someone's business card and their details are filled in for you.")
+                            .frame(minHeight: 220)
                             .listRowBackground(Color.clear)
+                        Button { showCardScanner = true } label: {
+                            Label("Scan a business card", systemImage: "camera.viewfinder")
+                        }
+                        .buttonStyle(EmberButtonStyle())
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
                 }
                 .listRowBackground(Theme.surface)

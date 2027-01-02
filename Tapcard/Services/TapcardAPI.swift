@@ -15,12 +15,15 @@ enum APIError: LocalizedError {
     /// The bearer token was rejected (HTTP 401) — it has expired or been
     /// revoked. `AccountStore` hears about it and returns the app to sign-in.
     case sessionExpired
+    /// The server can't email a sign-in code right now (HTTP 503,
+    /// `code_unavailable`); the sign-in sheet then asks for a password.
+    case codeUnavailable(String)
 
     static let sessionExpiredMessage = "Your session has expired. Please sign in again."
 
     var errorDescription: String? {
         switch self {
-        case .server(let message): message
+        case .server(let message), .codeUnavailable(let message): message
         case .invalidResponse: "The server returned an unexpected response."
         case .sessionExpired: Self.sessionExpiredMessage
         }

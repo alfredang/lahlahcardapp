@@ -7,10 +7,17 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var unlockError: String?
     @State private var tab = 0
+    /// Making a card or saving someone else's. It's shown from here, above both
+    /// the welcome screen and the tabs, so signing in halfway doesn't end it.
+    @State private var scan: ScanKind?
+    @State private var nextScan: ScanKind?
+    @State private var gate = SignInGate()
+    @State private var offerFaceID = false
+    @State private var faceIDError: String?
     @Environment(VoiceLaunch.self) private var voiceLaunch
 
     var body: some View {
-        Group {
+        ZStack {
         if account.needsBiometricUnlock {
             VStack(spacing: 24) {
                 Image(systemName: BiometricAuthService.label == "Touch ID" ? "touchid" : "faceid")
@@ -27,9 +34,9 @@ struct RootView: View {
                     }
                 } label: {
                     if account.isUnlocking { ProgressView() }
-                    else { Text("Log in with \(BiometricAuthService.label)") }
+                    else { Text("Open with \(BiometricAuthService.label)") }
                 }.buttonStyle(EmberButtonStyle()).disabled(account.isUnlocking)
-                Button("Use another login") { account.signOut() }
+                Button("Sign in another way") { account.signOut() }
                     .buttonStyle(OutlineButtonStyle())
             }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity).tapcardBackground()
         } else if account.isSignedIn {
@@ -68,8 +75,41 @@ struct RootView: View {
                 }
             }
         } else {
-            WelcomeView()
+            WelcomeView(start: { scan = $0 }) {
+                Task { if await gate.signIn(for: .signIn, account) { askAboutFaceID() } }
+            }
         }
+        }
+        .environment(\.startScan, StartScanAction { scan = $0 })
+        .signInGate(gate)
+        .fullScreenCover(item: $scan, onDismiss: scanClosed) { kind in
+            switch kind {
+            case .own: ScanFlowView(start: .camera) { nextScan = .contact }
+            case .typed: ScanFlowView(start: .typed) { nextScan = .contact }
+            case .draft: ScanFlowView(start: .draft) { nextScan = .contact }
+            case .contact: ContactScanFlowView { _ in tab = 1 }
+            }
+        }
+        .alert("Open with \(BiometricAuthService.label) next time?", isPresented: $offerFaceID) {
+            Button("Use \(BiometricAuthService.label)") {
+                Task {
+                    do { try await account.setBiometricEnabled(true) }
+                    catch { faceIDError = error.localizedDescription }
+                }
+            }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("No signing in again. You can change this in Settings.")
+        }
+        .alert("\(BiometricAuthService.label) isn't on", isPresented: Binding(
+            get: { faceIDError != nil }, set: { if !$0 { faceIDError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(faceIDError ?? "")
+        }
+        .onAppear {
+            if DemoSupport.startInReview || DemoSupport.startInDone { scan = .own }
+            if DemoSupport.startInAuth { Task { _ = await gate.signIn(for: .signIn, account) } }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -85,4 +125,37 @@ struct RootView: View {
         // default country code (Settings → Sharing).
         .environment(\.dialCountryCode, account.preferences.countryCode)
     }
+
+    private func scanClosed() {
+        if let next = nextScan {
+            nextScan = nil
+            scan = next
+        } else {
+            askAboutFaceID()
+        }
+    }
+
+    /// Once after signing in, and never in the middle of something.
+    private func askAboutFaceID() {
+        if account.shouldOfferFaceID() { offerFaceID = true }
+    }
+}
+
+/// What a card is scanned for, and how a new one starts.
+enum ScanKind: String, Identifiable {
+    /// Your own card: from the camera, typed in, or carrying on with one not saved yet.
+    case own, typed, draft
+    /// Someone else's, saved to Contacts.
+    case contact
+    var id: String { rawValue }
+}
+
+/// Opens a scan from any screen (see RootView).
+struct StartScanAction {
+    var run: @MainActor (ScanKind) -> Void = { _ in }
+    @MainActor func callAsFunction(_ kind: ScanKind) { run(kind) }
+}
+
+extension EnvironmentValues {
+    @Entry var startScan = StartScanAction()
 }

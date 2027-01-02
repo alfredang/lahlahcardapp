@@ -1,72 +1,95 @@
 import SwiftUI
 
-/// Welcome-screen hero, in the LahLah family style (see LahLah Passport Photo):
-/// a tilted pair of sample business cards and the app's tagline on a brand
-/// gradient. Cards above the text on iPhone, beside it on iPad.
+/// Welcome-screen hero: a paper business card becoming a digital one, on the
+/// brand ember. It fills the top of the screen, under the status bar.
 struct HeroBanner: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+    @State private var floating = false
 
     var body: some View {
-        let layout = sizeClass == .regular
-            ? AnyLayout(HStackLayout(alignment: .center, spacing: 28))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-        layout {
-            cards.frame(maxWidth: sizeClass == .regular ? nil : .infinity)
-            tagline
-        }
-        .padding(.vertical, 20)
-        .padding(.horizontal, 20)
-        // Fixed colours: white text needs the same contrast in light and dark.
-        .background(Theme.banner)
-        .overlay(alignment: .topTrailing) {
-            Circle()
-                .fill(.white.opacity(0.08))
-                .frame(width: 170, height: 170)
-                .offset(x: 60, y: -70)
-                .allowsHitTesting(false)
-        }
-        .clipShape(Self.shape)
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("heroBanner")
+        // The artwork is an overlay: its rings are wider than the phone and
+        // must not widen the page.
+        Theme.banner
+            .overlay {
+                // Soft light behind the cards, so they lift off the ember.
+                RadialGradient(colors: [Color(hex: "#F3AE86").opacity(0.75), .clear],
+                               center: .init(x: 0.5, y: 0.58), startRadius: 10, endRadius: 260)
+            }
+            .overlay { artwork }
+            .clipped()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("A paper business card turned into a digital card with a QR code")
+            .accessibilityIdentifier("heroBanner")
+            .onAppear {
+                guard !reduceMotion else { arrived = true; return }
+                withAnimation(.spring(duration: 0.9, bounce: 0.25).delay(0.15)) { arrived = true }
+                withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true).delay(1)) { floating = true }
+            }
     }
 
-    private var cards: some View {
+    private var artwork: some View {
         ZStack {
-            MockBusinessCard(accent: Color(hex: "#E8743B"))
-                .rotationEffect(.degrees(-9))
-                .offset(x: -14, y: 6)
-                .opacity(0.85)
-            MockBusinessCard(accent: Color(hex: "#B24A18"))
-                .rotationEffect(.degrees(4))
-                .offset(x: 10)
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.title)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.green)
-                        .background(Circle().fill(.white).padding(4))
-                        .offset(x: 20, y: -10)
-                }
-        }
-        .frame(width: 270, height: 176)
-        .accessibilityHidden(true)
-    }
+            Circle().stroke(.white.opacity(0.10), lineWidth: 1).frame(width: 430)
+            Circle().stroke(.white.opacity(0.08), lineWidth: 1).frame(width: 580)
 
-    private var tagline: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your business card,\nnow digital.")
-                .font(.title.weight(.heavy))
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Create it, share it and capture leads in under two minutes.")
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.9))
-                .fixedSize(horizontal: false, vertical: true)
+            MockBusinessCard(accent: Color(hex: "#B24A18"))
+                .rotationEffect(.degrees(arrived ? -12 : -2))
+                .offset(x: arrived ? -62 : 0, y: arrived ? 64 : 40)
+                .offset(y: floating ? 4 : -4)
+
+            MockDigitalCard()
+                .rotationEffect(.degrees(arrived ? 5 : 0))
+                .offset(x: arrived ? 54 : 0, y: arrived ? 6 : 30)
+                .offset(y: floating ? -5 : 5)
+                .opacity(arrived ? 1 : 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Below the status bar and the top bar.
+        .padding(.top, 72)
+    }
+}
+
+/// The digital card people get: banner, photo, name, a line about them, and
+/// the QR code to share it. Artwork, so its type sizes are fixed.
+private struct MockDigitalCard: View {
+    private static let ink = Color(hex: "#1C1B19")
+    private static let muted = Color(hex: "#6B6961")
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Color(hex: "#F2B155"), Color(hex: "#E8743B")],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .frame(height: 58)
+            MockPortrait()
+                .frame(width: 58, height: 58)
+                .overlay(Circle().stroke(.white, lineWidth: 3))
+                .padding(.top, -30)
+            Text("Jordan Avery")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(Self.ink)
+                .padding(.top, 5)
+            Text("Product Design Lead")
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(Self.muted)
+            Image(systemName: "qrcode")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 62, height: 62)
+                .foregroundStyle(Self.ink)
+                .padding(.top, 10)
+            Text("Save contact")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Self.ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: 24)
+                .background(Color(hex: "#E8743B"), in: Capsule())
+                .padding(12)
+        }
+        .frame(width: 158)
+        .background(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .compositingGroup()
+        .shadow(color: Color(hex: "#5C2611").opacity(0.45), radius: 18, y: 12)
     }
 }
 
@@ -118,6 +141,7 @@ struct MockBusinessCard: View {
         .background(.white)
         .overlay(alignment: .leading) { accent.frame(width: 5) }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .compositingGroup()
         .shadow(color: .black.opacity(0.28), radius: 8, y: 5)
     }
 
@@ -158,5 +182,5 @@ private struct MockPortrait: View {
 }
 
 #Preview {
-    HeroBanner().padding()
+    HeroBanner().frame(height: 380)
 }
