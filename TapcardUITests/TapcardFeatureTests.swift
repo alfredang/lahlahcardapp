@@ -41,7 +41,7 @@ final class TapcardFeatureTests: XCTestCase {
         let dark = app.buttons["Dark"].firstMatch
         if !dark.waitForExistence(timeout: 5) { app.swipeUp() }
         XCTAssertTrue(dark.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["System"].firstMatch.isSelected, "System is the default")
+        XCTAssertTrue(app.buttons["Light"].firstMatch.isSelected, "Light is the default")
         dark.tap()
         capture(app, name: "Appearance settings dark")
         openTab(app, "Cards")

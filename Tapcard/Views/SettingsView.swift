@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var biometricError: String?
     @State private var changingBiometrics = false
     @State private var preferenceError: String?
-    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .light
     @AppStorage(PhoneContacts.enabledKey) private var saveToPhoneContacts = true
     @State private var phoneContactsDenied = PhoneContacts.isDenied
     @State private var addingAll = false
@@ -271,6 +271,11 @@ struct SettingsView: View {
                     } footer: {
                         Text("Permanently deletes your LahLah Card account and published cards. This cannot be undone.")
                     }
+                }
+
+                Section {
+                    LabeledContent("Version", value: AboutView.appVersion)
+                        .accessibilityIdentifier("settings.version")
                 }
             }
             .listRowBackground(Theme.surface)
